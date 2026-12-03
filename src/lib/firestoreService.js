@@ -26,6 +26,7 @@ export const DEFAULT_STAND_PROFILE = {
 
 const STAND_PROFILE_DOC_PATH = ['stand_profile', 'main']
 const PRODUCTS_COLLECTION = 'products'
+const TRANSACTIONS_COLLECTION = 'transactions'
 
 function ensureDb() {
   if (!db) {
@@ -34,6 +35,36 @@ function ensureDb() {
     )
   }
   return db
+}
+
+/**
+ * Saat offline atau jaringan venue lambat, Firestore persistentLocalCache sudah
+ * menyimpan mutasi ke IndexedDB secara lokal sebelum Promise server ACK selesai.
+ * Helper ini mencegah UI kasir menggantung menunggu ACK jaringan.
+ */
+async function awaitWithOfflineGrace(writePromise, timeoutMs = 2000) {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    writePromise.catch((err) =>
+      console.warn('[Firestore Offline Queue] Gagal sinkronisasi:', err),
+    )
+    return { queuedOffline: true }
+  }
+
+  let timerId
+  try {
+    const result = await Promise.race([
+      writePromise.then(() => ({ queuedOffline: false })),
+      new Promise((resolve) => {
+        timerId = window.setTimeout(
+          () => resolve({ queuedOffline: true }),
+          timeoutMs,
+        )
+      }),
+    ])
+    return result
+  } finally {
+    if (timerId) window.clearTimeout(timerId)
+  }
 }
 
 export function subscribeStandProfile(onData, onError) {
@@ -77,7 +108,7 @@ export async function saveStandProfile(profile) {
     updatedAt: Date.now(),
   }
 
-  await setDoc(ref, payload, { merge: true })
+  await awaitWithOfflineGrace(setDoc(ref, payload, { merge: true }))
   return payload
 }
 
@@ -124,8 +155,9 @@ export async function createProduct(product) {
     updatedAt: now,
   }
 
-  const docRef = await addDoc(collection(firestore, PRODUCTS_COLLECTION), payload)
-  return { id: docRef.id, ...payload }
+  const ref = doc(collection(firestore, PRODUCTS_COLLECTION))
+  await awaitWithOfflineGrace(setDoc(ref, payload))
+  return { id: ref.id, ...payload }
 }
 
 export async function updateProduct(productId, product) {
@@ -143,12 +175,101 @@ export async function updateProduct(productId, product) {
     updatedAt: Date.now(),
   }
 
-  await updateDoc(ref, payload)
+  await awaitWithOfflineGrace(updateDoc(ref, payload))
   return { id: productId, ...payload }
 }
 
 export async function deleteProduct(productId) {
   const firestore = ensureDb()
   const ref = doc(firestore, PRODUCTS_COLLECTION, productId)
-  await deleteDoc(ref)
+  await awaitWithOfflineGrace(deleteDoc(ref))
 }
+
+export function subscribeTransactions(onData, onError) {
+  if (!db) {
+    onData([])
+    return () => {}
+  }
+
+  const q = query(
+    collection(db, TRANSACTIONS_COLLECTION),
+    orderBy('createdAt', 'desc'),
+  )
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items = snapshot.docs.map((item) => ({
+        id: item.id,
+        ...item.data(),
+      }))
+      onData(items)
+    },
+    (error) => {
+      console.error('[Firestore] Gagal memuat transactions:', error)
+      if (onError) onError(error)
+    },
+  )
+}
+
+export async function createTransaction({
+  items,
+  totalAmount,
+  cashReceived,
+  changeAmount,
+}) {
+  const firestore = ensureDb()
+  const normalizedItems = (items || []).map((item) => {
+    const qty = Math.max(1, Number(item.qty) || 1)
+    const sellPrice = Math.max(0, Number(item.sellPrice) || 0)
+    const costPrice = Math.max(0, Number(item.costPrice) || 0)
+    return {
+      productId: item.productId,
+      productName: (item.productName || '').trim(),
+      ownershipType:
+        item.ownershipType === 'consignment' ? 'consignment' : 'stand',
+      ownerName: (item.ownerName || '').trim(),
+      costPrice,
+      sellPrice,
+      qty,
+      subtotal: qty * sellPrice,
+    }
+  })
+
+  const computedTotal =
+    typeof totalAmount === 'number'
+      ? Math.max(0, totalAmount)
+      : normalizedItems.reduce((sum, item) => sum + item.subtotal, 0)
+  const received = Math.max(0, Number(cashReceived) || 0)
+  const computedChange =
+    typeof changeAmount === 'number'
+      ? Math.max(0, changeAmount)
+      : Math.max(0, received - computedTotal)
+
+  const payload = {
+    items: normalizedItems,
+    totalAmount: computedTotal,
+    cashReceived: received,
+    changeAmount: computedChange,
+    status: 'completed',
+    createdAt: Date.now(),
+  }
+
+  const ref = doc(collection(firestore, TRANSACTIONS_COLLECTION))
+  const { queuedOffline } = await awaitWithOfflineGrace(setDoc(ref, payload))
+  return { id: ref.id, ...payload, queuedOffline }
+}
+
+export async function voidTransaction(txId) {
+  const firestore = ensureDb()
+  const ref = doc(firestore, TRANSACTIONS_COLLECTION, txId)
+  await awaitWithOfflineGrace(
+    updateDoc(ref, {
+      status: 'voided',
+      voidedAt: Date.now(),
+    }),
+  )
+}
+
+// Re-export addDoc reference if needed later
+export { addDoc }

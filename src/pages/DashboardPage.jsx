@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Clock,
+  Coins,
   Database,
   FileBarChart2,
   Lock,
@@ -15,11 +16,13 @@ import ConnectionStatusBadge from '../components/ConnectionStatusBadge'
 import MasterProductsTab from '../components/dashboard/MasterProductsTab'
 import StandSetupTab from '../components/dashboard/StandSetupTab'
 import { ADMIN_GRACE_PERIOD_MS, useAuth } from '../context/useAuth'
+import { computeFinancialSummary } from '../lib/cashflow'
 import { isFirebaseConfigured } from '../lib/firebase'
 import {
   DEFAULT_STAND_PROFILE,
   subscribeProducts,
   subscribeStandProfile,
+  subscribeTransactions,
 } from '../lib/firestoreService'
 import { formatRupiah } from '../lib/format'
 
@@ -51,6 +54,7 @@ export default function DashboardPage() {
   const [isStandLoading, setIsStandLoading] = useState(true)
   const [products, setProducts] = useState([])
   const [isProductsLoading, setIsProductsLoading] = useState(true)
+  const [transactions, setTransactions] = useState([])
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000)
@@ -74,9 +78,14 @@ export default function DashboardPage() {
       () => setIsProductsLoading(false),
     )
 
+    const unsubTransactions = subscribeTransactions((items) => {
+      setTransactions(items)
+    })
+
     return () => {
       unsubStand()
       unsubProducts()
+      unsubTransactions()
     }
   }, [])
 
@@ -84,9 +93,10 @@ export default function DashboardPage() {
     ? Math.max(0, ADMIN_GRACE_PERIOD_MS - (now - lastAdminAuthAt))
     : 0
 
-  const totalOperationalCost =
-    (Number(standProfile.decorCost) || 0) +
-    (Number(standProfile.salesCapital) || 0)
+  const financialSummary = useMemo(
+    () => computeFinancialSummary(standProfile, transactions),
+    [standProfile, transactions],
+  )
 
   const handleSelectTab = (tabId) => {
     setActiveTab(tabId)
@@ -144,34 +154,40 @@ export default function DashboardPage() {
             <div className="rucash-card p-4">
               <div className="flex items-center justify-between">
                 <span className="text-[12px] text-[#526077]">
-                  Biaya Operasional
+                  Total Pemasukan
                 </span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] text-[#3B82F6]">
                   <Wallet className="h-4 w-4" />
                 </span>
               </div>
               <p className="mt-2 text-[20px] font-bold tracking-tight text-[#0F172A] tabular-nums sm:text-[22px]">
-                {formatRupiah(totalOperationalCost)}
+                {formatRupiah(financialSummary.totalRevenue)}
               </p>
-              <p className="mt-0.5 text-[11px] text-[#526077]">
-                Dekorasi + Modal Jualan
+              <p className="mt-0.5 text-[11px] text-[#526077] tabular-nums">
+                {financialSummary.completedCount} transaksi selesai
               </p>
             </div>
 
             <div className="rucash-card p-4">
               <div className="flex items-center justify-between">
                 <span className="text-[12px] text-[#526077]">
-                  Produk Terdaftar
+                  Saldo Kas Laci
                 </span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F0FDF4] text-[#22C55E]">
-                  <Package className="h-4 w-4" />
+                  <Coins className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-2 text-[20px] font-bold tracking-tight text-[#0F172A] tabular-nums sm:text-[22px]">
-                {products.length} Item
+              <p
+                className={`mt-2 text-[20px] font-bold tracking-tight tabular-nums sm:text-[22px] ${
+                  financialSummary.cashDrawerBalance < 0
+                    ? 'text-rose-600'
+                    : 'text-[#0F172A]'
+                }`}
+              >
+                {formatRupiah(financialSummary.cashDrawerBalance)}
               </p>
-              <p className="mt-0.5 text-[11px] text-[#526077]">
-                Milik Stand &amp; Titipan
+              <p className="mt-0.5 truncate text-[11px] text-[#526077] tabular-nums">
+                Receh awal {formatRupiah(financialSummary.initialChangeFund)}
               </p>
             </div>
           </div>
