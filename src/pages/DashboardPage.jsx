@@ -12,37 +12,21 @@ import {
   Wallet,
 } from 'lucide-react'
 import ConnectionStatusBadge from '../components/ConnectionStatusBadge'
+import MasterProductsTab from '../components/dashboard/MasterProductsTab'
+import StandSetupTab from '../components/dashboard/StandSetupTab'
 import { ADMIN_GRACE_PERIOD_MS, useAuth } from '../context/useAuth'
 import { isFirebaseConfigured } from '../lib/firebase'
+import {
+  DEFAULT_STAND_PROFILE,
+  subscribeProducts,
+  subscribeStandProfile,
+} from '../lib/firestoreService'
+import { formatRupiah } from '../lib/format'
 
 const TABS = [
-  {
-    id: 'setup',
-    label: 'Setup Stand',
-    icon: Store,
-    badgeBg: 'bg-[#EFF6FF]',
-    badgeColor: 'text-[#3B82F6]',
-    description:
-      'Konfigurasi identitas stand, modal kembalian awal, biaya dekorasi, dan modal jualan akan hadir di fase berikutnya.',
-  },
-  {
-    id: 'products',
-    label: 'Master Produk',
-    icon: Package,
-    badgeBg: 'bg-[#F0FDF4]',
-    badgeColor: 'text-[#22C55E]',
-    description:
-      'Pengelolaan produk Milik Stand dan Barang Titipan beserta stok awal, harga setor, dan margin akan hadir di fase berikutnya.',
-  },
-  {
-    id: 'report',
-    label: 'Cash Flow',
-    icon: FileBarChart2,
-    badgeBg: 'bg-[#FAF5FF]',
-    badgeColor: 'text-[#A855F7]',
-    description:
-      'Ringkasan keuangan real-time, rekap penjualan, barang sisa per penitip, dan export PDF laporan siap cetak akan hadir di fase berikutnya.',
-  },
+  { id: 'setup', label: 'Setup Stand', icon: Store },
+  { id: 'products', label: 'Master Produk', icon: Package },
+  { id: 'report', label: 'Cash Flow', icon: FileBarChart2 },
 ]
 
 function formatCountdown(ms) {
@@ -60,20 +44,49 @@ export default function DashboardPage() {
     lockDashboardNow,
     resetFullSession,
   } = useAuth()
+
   const [activeTab, setActiveTab] = useState('setup')
   const [now, setNow] = useState(() => Date.now())
+  const [standProfile, setStandProfile] = useState(DEFAULT_STAND_PROFILE)
+  const [isStandLoading, setIsStandLoading] = useState(true)
+  const [products, setProducts] = useState([])
+  const [isProductsLoading, setIsProductsLoading] = useState(true)
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [])
 
+  useEffect(() => {
+    const unsubStand = subscribeStandProfile(
+      (data) => {
+        setStandProfile(data)
+        setIsStandLoading(false)
+      },
+      () => setIsStandLoading(false),
+    )
+
+    const unsubProducts = subscribeProducts(
+      (items) => {
+        setProducts(items)
+        setIsProductsLoading(false)
+      },
+      () => setIsProductsLoading(false),
+    )
+
+    return () => {
+      unsubStand()
+      unsubProducts()
+    }
+  }, [])
+
   const remainingMs = lastAdminAuthAt
     ? Math.max(0, ADMIN_GRACE_PERIOD_MS - (now - lastAdminAuthAt))
     : 0
 
-  const currentTab = TABS.find((t) => t.id === activeTab) || TABS[0]
-  const CurrentTabIcon = currentTab.icon
+  const totalOperationalCost =
+    (Number(standProfile.decorCost) || 0) +
+    (Number(standProfile.salesCapital) || 0)
 
   const handleSelectTab = (tabId) => {
     setActiveTab(tabId)
@@ -92,63 +105,73 @@ export default function DashboardPage() {
             <ConnectionStatusBadge />
           </div>
 
-          <div className="mt-5 flex items-end justify-between gap-4">
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[13px] font-medium text-[#526077]">
-                Pusat Kontrol Stand
+                {standProfile.className
+                  ? `Kelas ${standProfile.className}`
+                  : 'Pusat Kontrol Stand'}
               </p>
               <h1 className="mt-0.5 text-[24px] leading-[1.3] font-semibold text-[#0F172A]">
-                Dashboard Admin
+                {standProfile.standName || 'Dashboard RuCash'}
               </h1>
             </div>
 
-            <div className="rucash-glass inline-flex items-center gap-1.5 rounded-full border border-white/80 px-3 py-1.5 text-[11px] font-medium text-[#0F172A]">
-              <Database
-                className={`h-3.5 w-3.5 ${
-                  isFirebaseConfigured ? 'text-[#22C55E]' : 'text-[#3B82F6]'
-                }`}
-              />
-              <span>
-                {isFirebaseConfigured
-                  ? 'Firestore Aktif'
-                  : 'Firestore Placeholder'}
-              </span>
+            <div className="flex items-center gap-2">
+              <div className="rucash-glass inline-flex items-center gap-1.5 rounded-full border border-white/80 px-3 py-1.5 text-[11px] font-medium text-[#0F172A]">
+                <Database
+                  className={`h-3.5 w-3.5 ${
+                    isFirebaseConfigured ? 'text-[#22C55E]' : 'text-[#3B82F6]'
+                  }`}
+                />
+                <span>
+                  {isFirebaseConfigured ? 'Firestore Aktif' : 'Mode Lokal'}
+                </span>
+              </div>
+
+              <div
+                title="Sisa waktu sesi admin sebelum verifikasi ulang"
+                className="rucash-glass inline-flex items-center gap-1.5 rounded-full border border-white/80 px-3 py-1.5 text-[11px] font-semibold text-[#0F172A] tabular-nums"
+              >
+                <Clock className="h-3.5 w-3.5 text-[#3B82F6]" />
+                <span>{formatCountdown(remainingMs)}</span>
+              </div>
             </div>
           </div>
 
-          {/* KPI Preview Cards */}
+          {/* KPI Summary Cards */}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rucash-card p-4">
               <div className="flex items-center justify-between">
                 <span className="text-[12px] text-[#526077]">
-                  Total Pemasukan
+                  Biaya Operasional
                 </span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] text-[#3B82F6]">
                   <Wallet className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-2 text-[22px] font-bold tracking-tight text-[#0F172A] tabular-nums">
-                Rp 0
+              <p className="mt-2 text-[20px] font-bold tracking-tight text-[#0F172A] tabular-nums sm:text-[22px]">
+                {formatRupiah(totalOperationalCost)}
               </p>
               <p className="mt-0.5 text-[11px] text-[#526077]">
-                Placeholder Fase 1
+                Dekorasi + Modal Jualan
               </p>
             </div>
 
             <div className="rucash-card p-4">
               <div className="flex items-center justify-between">
                 <span className="text-[12px] text-[#526077]">
-                  Sisa Sesi Admin
+                  Produk Terdaftar
                 </span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F0FDF4] text-[#22C55E]">
-                  <Clock className="h-4 w-4" />
+                  <Package className="h-4 w-4" />
                 </span>
               </div>
-              <p className="mt-2 text-[22px] font-bold tracking-tight text-[#0F172A] tabular-nums">
-                {formatCountdown(remainingMs)}
+              <p className="mt-2 text-[20px] font-bold tracking-tight text-[#0F172A] tabular-nums sm:text-[22px]">
+                {products.length} Item
               </p>
               <p className="mt-0.5 text-[11px] text-[#526077]">
-                Auto-refresh tiap interaksi
+                Milik Stand &amp; Titipan
               </p>
             </div>
           </div>
@@ -183,55 +206,66 @@ export default function DashboardPage() {
           })}
         </nav>
 
-        {/* Active Tab Placeholder Card */}
-        <section className="rucash-card p-6">
-          <div className="flex items-start gap-3.5">
-            <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${currentTab.badgeBg} ${currentTab.badgeColor}`}
-            >
-              <CurrentTabIcon className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-[#526077]">
-                Placeholder Tab • Fase 1
-              </span>
-              <h2 className="mt-1.5 text-[16px] font-semibold text-[#0F172A]">
-                {currentTab.label}
-              </h2>
-              <p className="mt-1 text-[13px] leading-relaxed text-[#526077]">
-                {currentTab.description}
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* Active Tab Content */}
+        {activeTab === 'setup' && (
+          <StandSetupTab
+            standProfile={standProfile}
+            isLoading={isStandLoading}
+          />
+        )}
 
-        {/* Panel Uji Keamanan Sesi & Routing */}
-        <section className="rucash-card p-5">
-          <h2 className="text-[15px] font-semibold text-[#0F172A]">
-            Pengujian Keamanan &amp; Timeout
-          </h2>
-          <p className="mt-1 text-[13px] text-[#526077]">
-            Gunakan tombol di bawah untuk menguji modal verifikasi timeout (&gt;
-            5 menit) atau layar kunci awal tanpa harus menunggu 5 menit penuh.
-          </p>
+        {activeTab === 'products' && (
+          <MasterProductsTab
+            products={products}
+            standProfile={standProfile}
+            isLoading={isProductsLoading}
+          />
+        )}
 
-          <div className="mt-4 flex flex-wrap gap-2.5">
+        {activeTab === 'report' && (
+          <section className="rucash-card p-6">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FAF5FF] text-[#A855F7]">
+                <FileBarChart2 className="h-5 w-5" />
+              </div>
+              <div>
+                <span className="inline-block rounded-full bg-[#FAF5FF] px-2.5 py-0.5 text-[11px] font-medium text-[#A855F7]">
+                  Segera Hadir • Fase 4
+                </span>
+                <h2 className="mt-1.5 text-[16px] font-semibold text-[#0F172A]">
+                  Laporan Cash Flow &amp; Export PDF
+                </h2>
+                <p className="mt-1 text-[13px] leading-relaxed text-[#526077]">
+                  Ringkasan keuangan real-time, rekapitulasi penjualan, daftar
+                  barang sisa per penitip, backup JSON, dan cetak PDF A4 akan
+                  dibangun setelah Mesin Kasir aktif.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Kontrol Sesi Ringkas */}
+        <section className="rucash-card flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
+          <span className="text-[12px] font-medium text-[#526077]">
+            Kontrol Keamanan Sesi
+          </span>
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={lockDashboardNow}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF6FF] px-4 py-2 text-[12px] font-semibold text-[#3B82F6] transition hover:bg-[#DBEAFE]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF6FF] px-3.5 py-1.5 text-[11px] font-semibold text-[#3B82F6] transition hover:bg-[#DBEAFE]"
             >
-              <Lock className="h-3.5 w-3.5" />
-              <span>Simulasikan Timeout (&gt;5 mnt)</span>
+              <Lock className="h-3 w-3" />
+              <span>Kunci Dashboard</span>
             </button>
-
             <button
               type="button"
               onClick={resetFullSession}
-              className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-4 py-2 text-[12px] font-semibold text-rose-600 transition hover:bg-rose-100"
+              className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-1.5 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-100"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Reset Sesi Awal</span>
+              <LogOut className="h-3 w-3" />
+              <span>Reset Sesi</span>
             </button>
           </div>
         </section>
