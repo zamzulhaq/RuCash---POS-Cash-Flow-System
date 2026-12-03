@@ -13,10 +13,12 @@ import {
   Wallet,
 } from 'lucide-react'
 import ConnectionStatusBadge from '../components/ConnectionStatusBadge'
+import CashFlowReportTab from '../components/dashboard/CashFlowReportTab'
 import MasterProductsTab from '../components/dashboard/MasterProductsTab'
+import PrintableCashFlowReport from '../components/dashboard/PrintableCashFlowReport'
 import StandSetupTab from '../components/dashboard/StandSetupTab'
 import { ADMIN_GRACE_PERIOD_MS, useAuth } from '../context/useAuth'
-import { computeFinancialSummary } from '../lib/cashflow'
+import { buildCashFlowReport, computeFinancialSummary } from '../lib/cashflow'
 import { isFirebaseConfigured } from '../lib/firebase'
 import {
   DEFAULT_STAND_PROFILE,
@@ -98,13 +100,19 @@ export default function DashboardPage() {
     [standProfile, transactions],
   )
 
+  const cashFlowReport = useMemo(
+    () => buildCashFlowReport(standProfile, products, transactions),
+    [standProfile, products, transactions],
+  )
+
   const handleSelectTab = (tabId) => {
     setActiveTab(tabId)
     touchAdminSession(true)
   }
 
   return (
-    <div className="min-h-dvh bg-[#F4F7FC] pb-28">
+    <>
+      <div className="no-print min-h-dvh bg-[#F4F7FC] pb-28">
       {/* Header Gradient */}
       <header className="rucash-hero-gradient rounded-b-[32px] px-5 pt-6 pb-8 shadow-[0_8px_30px_rgba(59,130,246,0.08)]">
         <div className="mx-auto max-w-2xl">
@@ -239,26 +247,12 @@ export default function DashboardPage() {
         )}
 
         {activeTab === 'report' && (
-          <section className="rucash-card p-6">
-            <div className="flex items-start gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FAF5FF] text-[#A855F7]">
-                <FileBarChart2 className="h-5 w-5" />
-              </div>
-              <div>
-                <span className="inline-block rounded-full bg-[#FAF5FF] px-2.5 py-0.5 text-[11px] font-medium text-[#A855F7]">
-                  Segera Hadir • Fase 4
-                </span>
-                <h2 className="mt-1.5 text-[16px] font-semibold text-[#0F172A]">
-                  Laporan Cash Flow &amp; Export PDF
-                </h2>
-                <p className="mt-1 text-[13px] leading-relaxed text-[#526077]">
-                  Ringkasan keuangan real-time, rekapitulasi penjualan, daftar
-                  barang sisa per penitip, backup JSON, dan cetak PDF A4 akan
-                  dibangun setelah Mesin Kasir aktif.
-                </p>
-              </div>
-            </div>
-          </section>
+          <CashFlowReportTab
+            standProfile={standProfile}
+            products={products}
+            transactions={transactions}
+            report={cashFlowReport}
+          />
         )}
 
         {/* Kontrol Sesi Ringkas */}
@@ -298,6 +292,13 @@ export default function DashboardPage() {
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
-    </div>
+      </div>
+
+      {/* Dokumen Cetak Resmi A4 (hanya tampil saat @media print) */}
+      <PrintableCashFlowReport
+        standProfile={standProfile}
+        report={cashFlowReport}
+      />
+    </>
   )
 }

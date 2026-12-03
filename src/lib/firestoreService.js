@@ -3,11 +3,13 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
 import { db } from './firebase'
 
@@ -19,6 +21,7 @@ export const DEFAULT_STAND_PROFILE = {
   initialChangeFund: 0,
   decorCost: 0,
   salesCapital: 0,
+  profitDistributionAmount: 0,
   profitDistributionNote: '',
   issuesNote: '',
   otherNotes: '',
@@ -268,6 +271,64 @@ export async function voidTransaction(txId) {
       status: 'voided',
       voidedAt: Date.now(),
     }),
+  )
+}
+
+export async function saveStandEvaluation({
+  profitDistributionAmount,
+  issuesNote,
+  otherNotes,
+}) {
+  const firestore = ensureDb()
+  const ref = doc(firestore, ...STAND_PROFILE_DOC_PATH)
+  const payload = {
+    profitDistributionAmount: Math.max(0, Number(profitDistributionAmount) || 0),
+    issuesNote: (issuesNote || '').trim(),
+    otherNotes: (otherNotes || '').trim(),
+    updatedAt: Date.now(),
+  }
+
+  await awaitWithOfflineGrace(setDoc(ref, payload, { merge: true }))
+  return payload
+}
+
+async function deleteCollectionDocs(firestore, collectionName) {
+  const snapshot = await getDocs(collection(firestore, collectionName))
+  if (snapshot.empty) return
+
+  const docs = snapshot.docs
+  const chunkSize = 400
+  for (let i = 0; i < docs.length; i += chunkSize) {
+    const batch = writeBatch(firestore)
+    for (const item of docs.slice(i, i + chunkSize)) {
+      batch.delete(item.ref)
+    }
+    await awaitWithOfflineGrace(batch.commit())
+  }
+}
+
+export async function resetEventData() {
+  const firestore = ensureDb()
+
+  await deleteCollectionDocs(firestore, TRANSACTIONS_COLLECTION)
+  await deleteCollectionDocs(firestore, PRODUCTS_COLLECTION)
+
+  const profileRef = doc(firestore, ...STAND_PROFILE_DOC_PATH)
+  await awaitWithOfflineGrace(
+    setDoc(
+      profileRef,
+      {
+        initialChangeFund: 0,
+        decorCost: 0,
+        salesCapital: 0,
+        profitDistributionAmount: 0,
+        profitDistributionNote: '',
+        issuesNote: '',
+        otherNotes: '',
+        updatedAt: Date.now(),
+      },
+      { merge: true },
+    ),
   )
 }
 
