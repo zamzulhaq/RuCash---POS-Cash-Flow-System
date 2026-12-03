@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
+import {
+  getStandProfileOnce,
+  isStandProfileComplete,
+} from '../lib/firestoreService'
 import ConnectionStatusBadge from './ConnectionStatusBadge'
 
 export default function PasswordLockScreen() {
@@ -10,16 +14,32 @@ export default function PasswordLockScreen() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [isCheckingProfile, setIsCheckingProfile] = useState(false)
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isCheckingProfile) return
+
     const result = authenticate(password)
     if (!result.ok) {
       setError(result.error)
       return
     }
     setError('')
-    navigate('/dashboard', { replace: true })
+    setIsCheckingProfile(true)
+
+    try {
+      const profile = await getStandProfileOnce()
+      if (!isStandProfileComplete(profile)) {
+        navigate('/setup', { replace: true })
+      } else {
+        navigate('/dashboard', { replace: true })
+      }
+    } catch {
+      navigate('/dashboard', { replace: true })
+    } finally {
+      setIsCheckingProfile(false)
+    }
   }
 
   return (
@@ -101,11 +121,13 @@ export default function PasswordLockScreen() {
 
             <button
               type="submit"
-              disabled={!password}
+              disabled={!password || isCheckingProfile}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-5 py-3.5 text-[14px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ShieldCheck className="h-4 w-4" />
-              <span>Buka Aplikasi</span>
+              <span>
+                {isCheckingProfile ? 'Memeriksa Data Stand...' : 'Buka Aplikasi'}
+              </span>
             </button>
           </form>
         </div>

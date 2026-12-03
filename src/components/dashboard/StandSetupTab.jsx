@@ -55,7 +55,13 @@ function CurrencyInput({ id, label, value, onChange, helperText, accent }) {
   )
 }
 
-export default function StandSetupTab({ standProfile, isLoading }) {
+export default function StandSetupTab({
+  standProfile,
+  isLoading,
+  submitLabel = 'Simpan Pengaturan Stand',
+  requireIdentity = false,
+  onSaved,
+}) {
   const { touchAdminSession } = useAuth()
   const [draft, setDraft] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
@@ -79,17 +85,34 @@ export default function StandSetupTab({ standProfile, isLoading }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    touchAdminSession(true)
+
+    if (requireIdentity) {
+      if (!(form.standName || '').trim()) {
+        setSaveError('Nama Stand wajib diisi sebelum masuk ke Dashboard.')
+        return
+      }
+      if (!(form.pjName || form.picName || '').trim()) {
+        setSaveError(
+          'Nama Penanggung Jawab (PJ) wajib diisi sebelum masuk ke Dashboard.',
+        )
+        return
+      }
+    }
+
     setIsSaving(true)
     setSaveError('')
     setSaveMessage('')
-    touchAdminSession(true)
 
     try {
-      await saveStandProfile(form)
+      const saved = await saveStandProfile(form)
       setDraft(null)
       setSaveMessage(
         'Setup stand & modal berhasil disimpan (tersinkron otomatis dengan Firestore).',
       )
+      if (onSaved) {
+        onSaved(saved)
+      }
     } catch (error) {
       setSaveError(
         error?.message || 'Gagal menyimpan setup stand. Silakan coba lagi.',
@@ -177,7 +200,7 @@ export default function StandSetupTab({ standProfile, isLoading }) {
             <input
               id="pjName"
               type="text"
-              value={form.pjName || ''}
+              value={form.pjName || form.picName || ''}
               onChange={(e) => updateField('pjName', e.target.value)}
               placeholder="Nama lengkap PJ Stand"
               className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-[14px] text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
@@ -300,7 +323,7 @@ export default function StandSetupTab({ standProfile, isLoading }) {
           className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-6 py-3.5 text-[14px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           <Save className="h-4 w-4" />
-          <span>{isSaving ? 'Menyimpan...' : 'Simpan Pengaturan Stand'}</span>
+          <span>{isSaving ? 'Menyimpan...' : submitLabel}</span>
         </button>
       </div>
     </form>

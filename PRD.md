@@ -2,7 +2,7 @@
 **nama APK proyek nya**:RuCash 
 **Event:** Muslimahpreneur Day – SMP & SMA Banat Takwin Huffazh (Tema: BERKAH)
 **Target Pengguna:** Single-Stand (1 Perangkat Kasir & PJ Stand)
-**Tech Stack:** React (Vite), Tailwind CSS, React Router, Firebase Cloud Firestore (Offline Persistence), Vite PWA (`vite-plugin-pwa`), `html2pdf.js` / Print CSS.
+**Tech Stack:** React (Vite), Tailwind CSS, React Router, Firebase Cloud Firestore (Offline Persistence), Vite PWA (`vite-plugin-pwa`), `pdf-lib` + Print CSS.
 
 ---
 
@@ -18,17 +18,22 @@
 ---
 
 ## 2. Routing, Autentikasi & Aturan Sesi (5-Minute Grace Period)
-Aplikasi memiliki 2 rute utama dengan mekanisme keamanan berbasis timestamp (`lastAdminAuthAt` di `localStorage`):
+Aplikasi memiliki 3 rute utama dengan mekanisme keamanan berbasis timestamp (`lastAdminAuthAt` di `localStorage`) serta alur onboarding wajib:
 
-1. **Initial Access (Belum Pernah Login):**
+1. **Initial Access / Gate Password (Belum Pernah Login):**
    - Membuka root `/` atau rute mana pun saat `lastAdminAuthAt` kosong akan menampilkan **Layar Kunci Password** (`VITE_STAND_PASSWORD`).
-   - Setelah password benar: simpan `lastAdminAuthAt = Date.now()`, izinkan sesi kasir (`isCashierUnlocked = true`), dan arahkan otomatis ke **`/dashboard`**.
-2. **Rute `/dashboard` (Protected Admin & Laporan):**
-   - Dapat diakses bebas selama `Date.now() - lastAdminAuthAt <= 5 * 60 * 1000` (5 menit).
+   - Setelah password benar: simpan `lastAdminAuthAt = Date.now()`, izinkan sesi kasir (`isCashierUnlocked = true`), lalu cek dokumen `stand_profile/main`:
+     - Jika `standName` atau `pjName`/`picName` masih kosong → arahkan otomatis ke **`/setup`** (Onboarding Wajib).
+     - Jika sudah terisi → arahkan otomatis ke **`/dashboard`**.
+2. **Rute `/setup` (Onboarding Identitas & Modal Stand):**
+   - Dilindungi oleh autentikasi password dan grace period 5 menit.
+   - Menampilkan form identitas stand & modal awal secara penuh dengan tombol utama **"Simpan & Masuk ke Dashboard →"**.
+3. **Rute `/dashboard` (Protected Admin & Laporan):**
+   - Dapat diakses bebas selama `Date.now() - lastAdminAuthAt <= 5 * 60 * 1000` (5 menit) dan profil stand sudah lengkap (jika belum, otomatis dialihkan ke `/setup`).
    - Setiap interaksi/perpindahan tab di dalam `/dashboard` memperbarui timestamp `lastAdminAuthAt`.
    - Jika pengguna kembali mengakses `/dashboard` setelah lebih dari **5 menit**, sistem memunculkan **Modal Verifikasi Password** terlebih dahulu.
-3. **Rute `/kasir` (Operational Mode):**
-   - Dapat diakses setelah password awal berhasil dimasukkan.
+4. **Rute `/kasir` (Operational Mode):**
+   - Dapat diakses setelah password awal berhasil dimasukkan melalui tombol tengah **Kasir** pada Bottom Navigation Bar.
    - Tidak memiliki batas waktu *timeout* selama berada di rute `/kasir` agar kasir tidak terganggu saat melayani pembeli.
 
 ---
@@ -36,13 +41,14 @@ Aplikasi memiliki 2 rute utama dengan mekanisme keamanan berbasis timestamp (`la
 ## 3. Spesifikasi Fitur per Rute
 
 ### A. Rute `/dashboard` (Pusat Kontrol, Setup & Laporan)
-Terbagi menjadi 3 tab navigasi internal + tombol utama melayang **"Buka Mesin Kasir →"** (`/kasir`):
+Menggunakan **Fixed Bottom Navigation Bar** (`pb-safe`) dengan 4 menu tab + 1 tombol aksi tengah menonjol (**Elevated FAB: Kasir → `/kasir`**):
 
-1. **Tab 1: Setup Stand & Modal**
-   - Identitas Stand: Nama Stand, Kelas, Penanggung Jawab (PJ), Petugas Kasir.
-   - Modal Kembalian Awal (`Rp`): Uang receh tunai awal di laci kasir *(menambah Saldo Akhir Kas fisik, namun TIDAK dihitung sebagai Pendapatan/Keuntungan)*.
-   - Biaya Operasional: Modal Dekorasi (`Rp`) dan Modal Jualan (`Rp`).
-2. **Tab 2: Master Produk (Milik Stand & Titipan)**
+1. **Tab `Home` (Ringkasan Dashboard):**
+   - **2 Kartu Hero:** `Saldo Akhir Kas (Uang Fisik Laci)` dan `Keuntungan Bersih` (aksen emerald).
+   - **3 Metrik Sekunder:** `Total Pemasukan (Omzet)`, `Setoran Barang Titipan`, dan `Total Sisa Stok`.
+   - **Pintasan Cepat:** `+ Tambah Produk` dan `Unduh PDF Laporan Resmi`.
+   - **Transaksi Terakhir:** Ringkasan 3 transaksi `completed` terbaru.
+2. **Tab `Produk` (Master Produk — Milik Stand & Titipan):**
    - Tambah/Edit/Hapus produk dengan field:
      - Nama Produk
      - Tipe: `Milik Stand` atau `Barang Titipan`
@@ -50,7 +56,9 @@ Terbagi menjadi 3 tab navigasi internal + tombol utama melayang **"Buka Mesin Ka
      - Stok Awal (`pcs`)
      - Harga Modal / Setor ke Penitip per pcs (`Rp`)
      - Harga Jual per pcs (`Rp`) — *menampilkan preview margin/laba per pcs*.
-3. **Tab 3: Laporan Cash Flow & Export PDF**
+3. **Tombol Tengah Menonjol (`Kasir`):**
+   - Tombol bundar terangkat (Elevated FAB) di tengah Bottom Navbar untuk akses instan ke `/kasir`.
+4. **Tab `Laporan` (Laporan Cash Flow & Export PDF):**
    - **Ringkasan Keuangan Real-Time:**
      - `Total Pemasukan` = Total pendapatan dari transaksi `completed`.
      - `Total Pengeluaran` = `Modal Dekorasi + Modal Jualan + Total Setoran Barang Titipan` *(dihitung dari `Barang Riil Terjual × Harga Setor Penitip` khusus barang titipan)*.
@@ -60,9 +68,13 @@ Terbagi menjadi 3 tab navigasi internal + tombol utama melayang **"Buka Mesin Ka
    - **Daftar Barang Tidak Terjual (Sisa):** Dihitung otomatis (`Stok Awal - Barang Riil Terjual`) dan dikelompokkan per Nama Penitip untuk pengembalian barang.
    - **Input Evaluasi Akhir Acara:** Kolom input manual untuk *Pembagian Keuntungan* (dicatat sebagai catatan distribusi laba akhir tanpa mengurangi nilai Keuntungan Bersih), *Kendala selama berjualan*, dan *Catatan lainnya*.
    - **Aksi Data:**
-     - **Cetak / Simpan PDF Laporan:** Menghasilkan dokumen A4 siap cetak dengan kop *MUSLIMAHPRENEUR DAY – SMP & SMA BANAT TAKWIN HUFFAZH (Tema: BERKAH)* dan kolom tanda tangan *Petugas Kasir, Penanggung Jawab Stand, Mu'allimah*.
+     - **Unduh PDF Resmi (Terisi):** Menggunakan `pdf-lib` (100% client-side & offline-ready) untuk mengisi data langsung ke atas `public/template-laporan.pdf` lengkap dengan kop resmi SMP & SMA Takwin Huffazh dan kolom pengesahan 3 tanda tangan (*Petugas Kasir, Penanggung Jawab Stand, Mu'allimah*), ditambah opsi pratinjau cetak (`window.print()`).
      - **Backup Data (.json):** Unduh salinan lokal seluruh data.
      - **Arsipkan & Reset Acara Baru:** Mengunduh arsip JSON otomatis lalu mengosongkan transaksi dan stok untuk acara berikutnya (dengan konfirmasi ganda).
+5. **Tab `Setup` (Edit Identitas Stand & Modal):**
+   - Identitas Stand: Nama Stand, Kelas, Penanggung Jawab (PJ), Petugas Kasir.
+   - Modal Kembalian Awal (`Rp`): Uang receh tunai awal di laci kasir *(menambah Saldo Akhir Kas fisik, namun TIDAK dihitung sebagai Pendapatan/Keuntungan)*.
+   - Biaya Operasional: Modal Dekorasi (`Rp`) dan Modal Jualan (`Rp`).
 
 ### B. Rute `/kasir` (Mesin Kasir Murni — Bebas Distraksi)
 1. **Header Minimalis:**

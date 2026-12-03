@@ -7,6 +7,7 @@ import {
 import { AuthProvider } from './context/AuthContext'
 import DashboardPage from './pages/DashboardPage'
 import KasirPage from './pages/KasirPage'
+import SetupOnboardingPage from './pages/SetupOnboardingPage'
 
 export default function App() {
   return (
@@ -15,6 +16,14 @@ export default function App() {
         <InitialAuthGate>
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route
+              path="/setup"
+              element={
+                <DashboardRouteGuard>
+                  <SetupOnboardingPage />
+                </DashboardRouteGuard>
+              }
+            />
             <Route
               path="/dashboard"
               element={

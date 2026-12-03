@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   orderBy,
@@ -70,6 +71,34 @@ async function awaitWithOfflineGrace(writePromise, timeoutMs = 2000) {
   }
 }
 
+export function isStandProfileComplete(profile) {
+  if (!profile) return false
+  const hasStandName = Boolean((profile.standName || '').trim())
+  const hasPicName = Boolean((profile.pjName || profile.picName || '').trim())
+  return hasStandName && hasPicName
+}
+
+export async function getStandProfileOnce() {
+  if (!db) {
+    return { ...DEFAULT_STAND_PROFILE }
+  }
+
+  try {
+    const ref = doc(db, ...STAND_PROFILE_DOC_PATH)
+    const snapshot = await getDoc(ref)
+    if (snapshot.exists()) {
+      return {
+        ...DEFAULT_STAND_PROFILE,
+        ...snapshot.data(),
+      }
+    }
+    return { ...DEFAULT_STAND_PROFILE }
+  } catch (error) {
+    console.warn('[Firestore] Gagal membaca stand_profile/main:', error)
+    return { ...DEFAULT_STAND_PROFILE }
+  }
+}
+
 export function subscribeStandProfile(onData, onError) {
   if (!db) {
     onData({ ...DEFAULT_STAND_PROFILE })
@@ -100,10 +129,12 @@ export async function saveStandProfile(profile) {
   const firestore = ensureDb()
   const ref = doc(firestore, ...STAND_PROFILE_DOC_PATH)
 
+  const trimmedPj = (profile.pjName || profile.picName || '').trim()
   const payload = {
     standName: (profile.standName || '').trim(),
     className: (profile.className || '').trim(),
-    pjName: (profile.pjName || '').trim(),
+    pjName: trimmedPj,
+    picName: trimmedPj,
     cashierName: (profile.cashierName || '').trim(),
     initialChangeFund: Math.max(0, Number(profile.initialChangeFund) || 0),
     decorCost: Math.max(0, Number(profile.decorCost) || 0),

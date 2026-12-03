@@ -27,3 +27,5 @@
 - **Pill Buttons & Tags:** Border-radius `999px` (Fully rounded), Padding `8px 16px`.
 - **Map Markers:** Lingkaran bersarang (titik solid di tengah, lingkaran transparan dengan border di luar) untuk memberi efek "denyut/pulse".
 - **Bottom Sheet:** Border-radius `32px` di sudut atas, ditarik ke atas (*draggable*).
+- **Fixed Bottom Navigation Bar (`pb-safe`):** Navigasi bawah tetap pada `/dashboard` dengan 5 slot (`Home`, `Produk`, tombol tengah menonjol **Elevated FAB `Kasir`**, `Laporan`, `Setup`) dengan latar putih transparan (*backdrop blur*) dan ring `#F4F7FC` pada tombol tengah `#3B82F6`.
+- **Onboarding Screen (`/setup`):** Layar penuh bersih setelah Gate Password bila profil stand belum diisi, menggunakan *hero gradient* atas dan kartu formulir `24px`.
