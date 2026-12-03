@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Insurance App UI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #E2E8F0; /* Latar luar HP */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .app-container {
+            width: 375px;
+            height: 812px;
+            background: linear-gradient(160deg, #dbeafe 0%, #ffffff 40%);
+            border-radius: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow-y: auto;
+            position: relative;
+        }
+        /* Menyembunyikan scrollbar untuk tampilan bersih */
+        .app-container::-webkit-scrollbar { display: none; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container p-6">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6 pt-4">
+            <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-white shadow-sm">
+                <img src="https://i.pravatar.cc/150?img=11" alt="Profile" class="w-full h-full object-cover">
+            </div>
+            <div class="w-12 h-12 rounded-full bg-white/60 backdrop-blur-md flex justify-center items-center relative shadow-sm">
+                <svg class="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                <span class="absolute top-3 right-3 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
+            </div>
+        </div>
+
+        <!-- Greeting -->
+        <h1 class="text-2xl font-bold text-gray-900 leading-tight mb-6">Welcome Back, Ready<br>to Continue</h1>
+
+        <!-- Search Bar -->
+        <div class="flex bg-white/80 backdrop-blur-md rounded-full px-5 py-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] items-center mb-6 border border-white">
+            <svg class="w-5 h-5 text-gray-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            <input type="text" placeholder="Search" class="bg-transparent flex-1 outline-none text-gray-700 placeholder-gray-400 font-medium">
+            <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+        </div>
+
+        <!-- Claims Progress Card -->
+        <div class="bg
