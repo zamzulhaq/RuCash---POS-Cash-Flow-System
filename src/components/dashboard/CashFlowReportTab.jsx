@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
   ArchiveRestore,
@@ -25,6 +26,7 @@ export default function CashFlowReportTab({
   report,
   onOpenHistory,
 }) {
+  const navigate = useNavigate()
   const { touchAdminSession } = useAuth()
   const { salesRows, salesTotals, cashFlow, summary, unsoldByOwner } = report
 
@@ -134,9 +136,7 @@ export default function CashFlowReportTab({
       setEvalDraft(null)
       setResetStep(0)
       setResetConfirmText('')
-      setDataActionMessage(
-        'Arsip JSON diunduh & data acara berhasil direset untuk acara baru.',
-      )
+      navigate('/setup', { replace: true })
     } catch (error) {
       setDataActionError(
         error?.message || 'Gagal mereset data acara. Silakan coba lagi.',
@@ -592,8 +592,9 @@ export default function CashFlowReportTab({
                 <p className="mt-2 text-[13px] font-medium text-text-muted">
                   Sistem akan otomatis mengunduh file backup{' '}
                   <strong className="text-text-main">.json</strong> terlebih
-                  dahulu, lalu menghapus seluruh transaksi &amp; produk serta
-                  mereset angka modal &amp; evaluasi.
+                  dahulu, lalu menghapus seluruh transaksi, produk, serta
+                  mereset identitas stand, modal &amp; evaluasi kembali ke awal
+                  (<strong className="text-text-main">/setup</strong>).
                 </p>
 
                 <div className="mt-5 flex gap-2">

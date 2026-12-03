@@ -397,20 +397,22 @@ export async function resetEventData() {
 
   const profileRef = doc(firestore, ...STAND_PROFILE_DOC_PATH)
   await awaitWithOfflineGrace(
-    setDoc(
-      profileRef,
-      {
-        initialChangeFund: 0,
-        decorCost: 0,
-        salesCapital: 0,
-        profitDistributionAmount: 0,
-        profitDistributionNote: '',
-        issuesNote: '',
-        otherNotes: '',
-        updatedAt: Date.now(),
-      },
-      { merge: true },
-    ),
+    setDoc(profileRef, {
+      ...DEFAULT_STAND_PROFILE,
+      standName: '',
+      className: '',
+      pjName: '',
+      picName: '',
+      cashierName: '',
+      initialChangeFund: 0,
+      decorCost: 0,
+      salesCapital: 0,
+      profitDistributionAmount: 0,
+      profitDistributionNote: '',
+      issuesNote: '',
+      otherNotes: '',
+      updatedAt: Date.now(),
+    }),
   )
 }
 
