@@ -83,7 +83,18 @@ export default function DashboardPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  if (!isStandLoading && !isStandProfileComplete(standProfile)) {
+  if (isStandLoading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-bg-app px-5">
+        <div className="rucash-card flex items-center gap-3 px-5 py-4 text-[13px] font-semibold text-text-muted">
+          <span className="h-3 w-3 animate-ping rounded-full bg-primary" />
+          <span>Memuat data stand...</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (!isStandProfileComplete(standProfile)) {
     return <Navigate to="/setup" replace />
   }
 

@@ -35,25 +35,34 @@ export function AuthProvider({ children }) {
 
   const isAuthenticated = Boolean(lastAdminAuthAt)
 
-  const authenticate = useCallback((passwordInput) => {
+  const verifyPassword = useCallback((passwordInput) => {
     if (passwordInput !== EXPECTED_PASSWORD) {
       return {
         ok: false,
         error: 'Password stand tidak sesuai. Silakan periksa kembali.',
       }
     }
-
-    const now = Date.now()
-    window.localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, String(now))
-    window.localStorage.setItem(CASHIER_UNLOCKED_STORAGE_KEY, 'true')
-    window.localStorage.removeItem(ENTERED_CASHIER_STORAGE_KEY)
-
-    setLastAdminAuthAt(now)
-    setIsCashierUnlocked(true)
-    setEnteredCashierAt(null)
-
     return { ok: true }
   }, [])
+
+  const authenticate = useCallback(
+    (passwordInput) => {
+      const check = verifyPassword(passwordInput)
+      if (!check.ok) return check
+
+      const now = Date.now()
+      window.localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, String(now))
+      window.localStorage.setItem(CASHIER_UNLOCKED_STORAGE_KEY, 'true')
+      window.localStorage.removeItem(ENTERED_CASHIER_STORAGE_KEY)
+
+      setLastAdminAuthAt(now)
+      setIsCashierUnlocked(true)
+      setEnteredCashierAt(null)
+
+      return { ok: true }
+    },
+    [verifyPassword],
+  )
 
   // Dipanggil saat masuk ke /kasir; tidak menimpa jika sudah tercatat (aman saat refresh di /kasir)
   const markEnteredCashier = useCallback(() => {
@@ -111,6 +120,7 @@ export function AuthProvider({ children }) {
       enteredCashierAt,
       isAuthenticated,
       hasInitialAuth: isAuthenticated,
+      verifyPassword,
       authenticate,
       markEnteredCashier,
       clearCashierTimer,
@@ -124,6 +134,7 @@ export function AuthProvider({ children }) {
       isCashierUnlocked,
       enteredCashierAt,
       isAuthenticated,
+      verifyPassword,
       authenticate,
       markEnteredCashier,
       clearCashierTimer,

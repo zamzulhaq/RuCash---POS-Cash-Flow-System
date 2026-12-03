@@ -16,7 +16,7 @@ import {
 import ConnectionStatusBadge from './ConnectionStatusBadge'
 
 export default function PasswordLockScreen() {
-  const { authenticate } = useAuth()
+  const { verifyPassword, authenticate } = useAuth()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -27,9 +27,9 @@ export default function PasswordLockScreen() {
     event.preventDefault()
     if (isCheckingProfile) return
 
-    const result = authenticate(password)
-    if (!result.ok) {
-      setError(result.error)
+    const check = verifyPassword(password)
+    if (!check.ok) {
+      setError(check.error)
       return
     }
     setError('')
@@ -37,12 +37,13 @@ export default function PasswordLockScreen() {
 
     try {
       const profile = await getStandProfileOnce()
-      if (!isStandProfileComplete(profile)) {
-        navigate('/setup', { replace: true })
-      } else {
-        navigate('/dashboard', { replace: true })
-      }
+      const targetRoute = isStandProfileComplete(profile)
+        ? '/dashboard'
+        : '/setup'
+      authenticate(password)
+      navigate(targetRoute, { replace: true })
     } catch {
+      authenticate(password)
       navigate('/dashboard', { replace: true })
     } finally {
       setIsCheckingProfile(false)
