@@ -1,17 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  ArrowDownLeft,
   CheckCircle2,
   Clock,
-  Coins,
   Download,
-  Handshake,
-  Package,
   Plus,
   ReceiptText,
   ShoppingBag,
-  TrendingUp,
 } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import { formatTimeWIB } from '../../lib/cashflow'
@@ -23,7 +18,7 @@ export default function DashboardHomeTab({
   transactions,
   report,
   onGoToProducts,
-  onGoToReport,
+  onOpenHistory,
 }) {
   const navigate = useNavigate()
   const { touchAdminSession } = useAuth()
@@ -54,129 +49,99 @@ export default function DashboardHomeTab({
   }
 
   return (
-    <div className="space-y-4">
-      {/* 2 Kartu Utama (Hero) */}
-      <section aria-label="Ringkasan Utama" className="grid gap-3 sm:grid-cols-2">
-        {/* Saldo Akhir Kas */}
-        <div className="rucash-card border border-white p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-[#526077]">
-              Saldo Akhir Kas (Fisik Laci)
-            </span>
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#3B82F6]">
-              <Coins className="h-4.5 w-4.5" />
-            </span>
-          </div>
-          <p className="mt-2.5 text-[28px] leading-tight font-bold tracking-tight text-[#0F172A] tabular-nums">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1 pt-1">
+        <h1 className="text-[28px] leading-[34px] font-extrabold tracking-tight text-text-main">
+          Ringkasan Stand
+        </h1>
+        <p className="text-[12px] font-medium text-text-muted">
+          Muslimahpreneur Day • Pantau kas, laba, dan mutasi secara real-time
+        </p>
+      </div>
+
+      {/* 2 Kartu Utama (Hero: Lime Saldo Kas & Emerald Keuntungan Bersih) */}
+      <section aria-label="Ringkasan Utama" className="grid grid-cols-2 gap-2.5">
+        <article className="shadow-soft flex flex-col justify-between gap-2 rounded-[24px] bg-primary p-4 text-on-primary">
+          <span className="text-[12px] font-semibold text-on-primary/80">
+            Saldo Akhir Kas (Laci)
+          </span>
+          <p className="text-[20px] leading-tight font-extrabold tabular-nums sm:text-[22px]">
             {formatRupiah(summary.saldoAkhirKas)}
           </p>
-          <p className="mt-1 text-[11px] text-[#526077] tabular-nums">
-            Termasuk receh awal {formatRupiah(cashFlow.modalKembalianAwal)}
-          </p>
-        </div>
+          <span className="text-[11px] font-medium text-on-primary/75 tabular-nums">
+            Receh awal {formatRupiah(cashFlow.modalKembalianAwal)}
+          </span>
+        </article>
 
-        {/* Keuntungan Bersih (Emerald) */}
-        <div
-          className={`rounded-[24px] border p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] ${
+        <article
+          className={`shadow-soft flex flex-col justify-between gap-2 rounded-[24px] p-4 ${
             summary.keuntunganBersih >= 0
-              ? 'border-emerald-200/80 bg-[#ECFDF5]'
-              : 'border-rose-200 bg-rose-50'
+              ? 'bg-success-surface text-on-success-surface'
+              : 'bg-error-surface text-on-error-surface'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span
-              className={`text-[12px] font-semibold ${
-                summary.keuntunganBersih >= 0
-                  ? 'text-[#065F46]'
-                  : 'text-rose-700'
-              }`}
-            >
-              Keuntungan Bersih
-            </span>
-            <span
-              className={`flex h-9 w-9 items-center justify-center rounded-2xl ${
-                summary.keuntunganBersih >= 0
-                  ? 'bg-emerald-500/15 text-emerald-600'
-                  : 'bg-rose-500/15 text-rose-600'
-              }`}
-            >
-              <TrendingUp className="h-4.5 w-4.5" />
-            </span>
-          </div>
-          <p
-            className={`mt-2.5 text-[28px] leading-tight font-bold tracking-tight tabular-nums ${
-              summary.keuntunganBersih >= 0
-                ? 'text-[#065F46]'
-                : 'text-rose-700'
-            }`}
-          >
+          <span className="text-[12px] font-semibold opacity-85">
+            Keuntungan Bersih
+          </span>
+          <p className="text-[20px] leading-tight font-extrabold tabular-nums sm:text-[22px]">
             {formatRupiah(summary.keuntunganBersih)}
           </p>
-          <p
-            className={`mt-1 text-[11px] ${
-              summary.keuntunganBersih >= 0
-                ? 'text-emerald-700/85'
-                : 'text-rose-600/90'
-            }`}
-          >
-            Setelah biaya operasional &amp; setoran titipan
-          </p>
-        </div>
+          <span className="text-[11px] font-medium opacity-80">
+            Margin bersih stand
+          </span>
+        </article>
       </section>
 
       {/* 3 Kartu Metrik Sekunder */}
-      <section aria-label="Metrik Sekunder" className="grid grid-cols-3 gap-2.5">
-        <div className="rucash-card p-3.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#526077]">
-            <ArrowDownLeft className="h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
-            <span className="truncate">Omzet</span>
-          </div>
-          <p className="mt-1.5 text-[14px] font-bold text-[#0F172A] tabular-nums sm:text-[16px]">
+      <section aria-label="Metrik Sekunder" className="grid grid-cols-3 gap-2">
+        <article className="rucash-card flex flex-col justify-between gap-1 p-3.5">
+          <span className="text-[11px] font-semibold text-text-muted">
+            Total Omzet
+          </span>
+          <p className="text-[14px] font-bold text-text-main tabular-nums sm:text-[15px]">
             {formatRupiah(summary.totalPemasukan)}
           </p>
-          <p className="mt-0.5 text-[10px] text-[#526077] tabular-nums">
+          <span className="text-[10px] font-semibold text-primary-dark tabular-nums">
             {report.completedTransactionCount} transaksi
-          </p>
-        </div>
+          </span>
+        </article>
 
-        <div className="rucash-card p-3.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#526077]">
-            <Handshake className="h-3.5 w-3.5 shrink-0 text-[#A855F7]" />
-            <span className="truncate">Titipan</span>
-          </div>
-          <p className="mt-1.5 text-[14px] font-bold text-[#0F172A] tabular-nums sm:text-[16px]">
+        <article className="rucash-card flex flex-col justify-between gap-1 p-3.5">
+          <span className="text-[11px] font-semibold text-text-muted">
+            Setoran Titipan
+          </span>
+          <p className="text-[14px] font-bold text-text-main tabular-nums sm:text-[15px]">
             {formatRupiah(cashFlow.pembayaranBarangTitipan)}
           </p>
-          <p className="mt-0.5 text-[10px] text-[#526077]">Setoran penitip</p>
-        </div>
+          <span className="text-[10px] font-medium text-text-muted">
+            Hak penitip
+          </span>
+        </article>
 
-        <div className="rucash-card p-3.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#526077]">
-            <Package className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
-            <span className="truncate">Sisa Stok</span>
-          </div>
-          <p className="mt-1.5 text-[14px] font-bold text-[#0F172A] tabular-nums sm:text-[16px]">
+        <article className="rucash-card flex flex-col justify-between gap-1 p-3.5">
+          <span className="text-[11px] font-semibold text-text-muted">
+            Sisa Stok
+          </span>
+          <p className="text-[14px] font-bold text-text-main tabular-nums sm:text-[15px]">
             {formatNumber(salesTotals.remainingStock)} pcs
           </p>
-          <p className="mt-0.5 text-[10px] text-[#526077] tabular-nums">
-            Terjual {formatNumber(salesTotals.soldQty)} pcs
-          </p>
-        </div>
+          <span className="text-[10px] font-medium text-text-muted tabular-nums">
+            Terjual {formatNumber(salesTotals.soldQty)}
+          </span>
+        </article>
       </section>
 
       {/* Kartu Pintasan Cepat */}
-      <section className="rucash-card space-y-3 p-4 sm:p-5">
-        <h2 className="text-[14px] font-semibold text-[#0F172A]">
-          Pintasan Cepat
-        </h2>
-        <div className="grid grid-cols-2 gap-2.5">
+      <article className="rucash-card flex flex-col gap-3 p-4">
+        <h2 className="text-[15px] font-bold text-text-main">Pintasan Cepat</h2>
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => {
               touchAdminSession(true)
               onGoToProducts()
             }}
-            className="flex items-center justify-center gap-2 rounded-full border border-[#3B82F6]/25 bg-[#EFF6FF] px-4 py-3 text-[12px] font-semibold text-[#3B82F6] transition hover:bg-[#DBEAFE] active:scale-[0.98]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-surface-tint px-3.5 py-2.5 text-[12px] font-semibold text-primary-dark transition hover:bg-primary hover:text-on-primary"
           >
             <Plus className="h-4 w-4 shrink-0" />
             <span className="truncate">Tambah Produk</span>
@@ -186,7 +151,7 @@ export default function DashboardHomeTab({
             type="button"
             disabled={isDownloadingPdf}
             onClick={handleQuickPdfDownload}
-            className="flex items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-4 py-3 text-[12px] font-semibold text-white shadow-[0_6px_16px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-dark-surface px-3.5 py-2.5 text-[12px] font-semibold text-on-dark-surface transition hover:opacity-90 disabled:opacity-60"
           >
             <Download className="h-4 w-4 shrink-0" />
             <span className="truncate">
@@ -198,9 +163,9 @@ export default function DashboardHomeTab({
         {pdfFeedback && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-2xl bg-[#F0FDF4] px-3.5 py-2 text-[12px] font-medium text-[#15803D]"
+            className="flex items-center gap-2 rounded-[16px] bg-success-surface px-3.5 py-2 text-[12px] font-semibold text-on-success-surface"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22C55E]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
             <span>{pdfFeedback}</span>
           </div>
         )}
@@ -208,63 +173,56 @@ export default function DashboardHomeTab({
         {pdfError && (
           <div
             role="alert"
-            className="rounded-2xl bg-rose-50 px-3.5 py-2 text-[12px] font-medium text-rose-600"
+            className="rounded-[16px] bg-error-surface px-3.5 py-2 text-[12px] font-semibold text-on-error-surface"
           >
             {pdfError}
           </div>
         )}
-      </section>
+      </article>
 
       {/* Ringkasan 3 Transaksi Terakhir */}
-      <section className="rucash-card p-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
+      <article className="rucash-card flex flex-col gap-3 p-4">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#3B82F6]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-tint text-primary-dark">
               <ReceiptText className="h-4 w-4" />
             </span>
-            <div>
-              <h2 className="text-[15px] font-semibold text-[#0F172A]">
-                Transaksi Terakhir
-              </h2>
-              <p className="text-[11px] text-[#526077]">
-                3 transaksi selesai terbaru
-              </p>
-            </div>
+            <h2 className="text-[15px] font-bold text-text-main">
+              Mutasi Terbaru
+            </h2>
           </div>
 
-          {recentCompleted.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                touchAdminSession(true)
-                onGoToReport()
-              }}
-              className="rounded-full bg-[#F4F7FC] px-3 py-1.5 text-[11px] font-semibold text-[#3B82F6] transition hover:bg-[#EFF6FF]"
-            >
-              Lihat Laporan
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              touchAdminSession(true)
+              onOpenHistory()
+            }}
+            className="text-[12px] font-semibold text-primary-dark hover:underline"
+          >
+            Kelola Riwayat →
+          </button>
         </div>
 
         {recentCompleted.length === 0 ? (
-          <div className="rounded-2xl bg-[#F4F7FC] px-4 py-6 text-center">
-            <p className="text-[13px] font-medium text-[#0F172A]">
+          <div className="rounded-[16px] bg-bg-app px-4 py-5 text-center">
+            <p className="text-[13px] font-semibold text-text-main">
               Belum ada transaksi selesai
             </p>
-            <p className="mt-0.5 text-[12px] text-[#526077]">
-              Tekan tombol Kasir di tengah bawah untuk mulai melayani pembeli.
+            <p className="mt-0.5 text-[12px] font-medium text-text-muted">
+              Ketuk tombol Kasir di tengah bawah untuk mulai berjualan.
             </p>
             <button
               type="button"
               onClick={() => navigate('/kasir')}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#3B82F6] px-4 py-2 text-[12px] font-semibold text-white shadow-xs hover:bg-[#2563EB]"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-[12px] font-semibold text-on-primary transition hover:bg-primary-light"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span>Buka Mesin Kasir</span>
             </button>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="flex flex-col divide-y divide-outline-variant">
             {recentCompleted.map((tx) => {
               const items = Array.isArray(tx.items) ? tx.items : []
               const summaryText = items
@@ -274,31 +232,30 @@ export default function DashboardHomeTab({
               return (
                 <div
                   key={tx.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-[#F8FAFC] px-3.5 py-3"
+                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-[#0F172A]">
+                    <p className="truncate text-[13px] font-semibold text-text-main">
                       {summaryText || 'Transaksi Tunai'}
                     </p>
-                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#526077] tabular-nums">
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-text-muted tabular-nums">
                       <Clock className="h-3 w-3" />
-                      <span>{formatTimeWIB(tx.createdAt)}</span>
+                      <span>{formatTimeWIB(tx.createdAt)} WIB</span>
                       <span>•</span>
                       <span>
                         Kembalian {formatRupiah(tx.changeAmount || 0)}
                       </span>
                     </p>
                   </div>
-
-                  <p className="shrink-0 text-[14px] font-bold text-[#15803D] tabular-nums">
+                  <span className="shrink-0 text-[14px] font-bold text-primary-dark tabular-nums">
                     +{formatRupiah(tx.totalAmount)}
-                  </p>
+                  </span>
                 </div>
               )
             })}
           </div>
         )}
-      </section>
+      </article>
     </div>
   )
 }

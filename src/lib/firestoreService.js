@@ -301,8 +301,59 @@ export async function voidTransaction(txId) {
     updateDoc(ref, {
       status: 'voided',
       voidedAt: Date.now(),
+      updatedAt: Date.now(),
     }),
   )
+}
+
+export async function updateTransaction(txId, updatedPayload) {
+  const firestore = ensureDb()
+  const ref = doc(firestore, TRANSACTIONS_COLLECTION, txId)
+
+  const normalizedItems = (updatedPayload.items || [])
+    .filter((item) => Math.max(0, Number(item.qty) || 0) > 0)
+    .map((item) => {
+      const qty = Math.max(1, Number(item.qty) || 1)
+      const sellPrice = Math.max(0, Number(item.sellPrice) || 0)
+      const costPrice = Math.max(0, Number(item.costPrice) || 0)
+      return {
+        productId: item.productId,
+        productName: (item.productName || '').trim(),
+        ownershipType:
+          item.ownershipType === 'consignment' ? 'consignment' : 'stand',
+        ownerName: (item.ownerName || '').trim(),
+        costPrice,
+        sellPrice,
+        qty,
+        subtotal: qty * sellPrice,
+      }
+    })
+
+  const totalAmount = normalizedItems.reduce(
+    (sum, item) => sum + item.subtotal,
+    0,
+  )
+  const cashReceived = Math.max(0, Number(updatedPayload.cashReceived) || 0)
+  const changeAmount = Math.max(0, cashReceived - totalAmount)
+  const status = updatedPayload.status === 'voided' ? 'voided' : 'completed'
+
+  const payload = {
+    items: normalizedItems,
+    totalAmount,
+    cashReceived,
+    changeAmount,
+    status,
+    updatedAt: Date.now(),
+  }
+
+  await awaitWithOfflineGrace(updateDoc(ref, payload))
+  return { id: txId, ...payload }
+}
+
+export async function deleteTransaction(txId) {
+  const firestore = ensureDb()
+  const ref = doc(firestore, TRANSACTIONS_COLLECTION, txId)
+  await awaitWithOfflineGrace(deleteDoc(ref))
 }
 
 export async function saveStandEvaluation({

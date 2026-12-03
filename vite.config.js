@@ -16,8 +16,8 @@ export default defineConfig({
         short_name: 'RuCash',
         description:
           'POS & Cash Flow System — Muslimahpreneur Day (SMP & SMA Banat Takwin Huffazh)',
-        theme_color: '#3B82F6',
-        background_color: '#F4F7FC',
+        theme_color: '#A6F46E',
+        background_color: '#F4F7F2',
         display: 'standalone',
         start_url: '/',
         icons: [

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
-  ArrowLeft,
-  History,
+  Handshake,
   Package,
+  ReceiptText,
   Search,
-  ShoppingBag,
+  Store,
   X,
 } from 'lucide-react'
 import ConnectionStatusBadge from '../components/ConnectionStatusBadge'
@@ -19,7 +19,9 @@ import {
 } from '../lib/cashflow'
 import {
   createTransaction,
+  DEFAULT_STAND_PROFILE,
   subscribeProducts,
+  subscribeStandProfile,
   subscribeTransactions,
 } from '../lib/firestoreService'
 import { formatNumber, formatRupiah } from '../lib/format'
@@ -27,12 +29,12 @@ import { formatNumber, formatRupiah } from '../lib/format'
 export default function KasirPage() {
   const navigate = useNavigate()
 
+  const [standProfile, setStandProfile] = useState(DEFAULT_STAND_PROFILE)
   const [products, setProducts] = useState([])
   const [isProductsLoading, setIsProductsLoading] = useState(true)
   const [transactions, setTransactions] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
 
-  // Map { [productId]: qty }
   const [cart, setCart] = useState({})
   const [isPaymentOpen, setIsPaymentOpen] = useState(false)
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
@@ -42,6 +44,7 @@ export default function KasirPage() {
   const [completedTx, setCompletedTx] = useState(null)
 
   useEffect(() => {
+    const unsubStand = subscribeStandProfile((data) => setStandProfile(data))
     const unsubProducts = subscribeProducts(
       (items) => {
         setProducts(items)
@@ -49,31 +52,28 @@ export default function KasirPage() {
       },
       () => setIsProductsLoading(false),
     )
-
     const unsubTx = subscribeTransactions((items) => {
       setTransactions(items)
     })
 
     return () => {
+      unsubStand()
       unsubProducts()
       unsubTx()
     }
   }, [])
 
-  // Hitung jumlah terjual per produk dari transaksi 'completed'
   const soldQtyByProduct = useMemo(
     () => computeSoldQtyByProduct(transactions),
     [transactions],
   )
 
-  const todayTransactions = useMemo(
-    () => transactions.filter((tx) => isTodayTimestamp(tx.createdAt)),
-    [transactions],
-  )
-
   const todayCompletedCount = useMemo(
-    () => todayTransactions.filter((tx) => tx.status === 'completed').length,
-    [todayTransactions],
+    () =>
+      transactions.filter(
+        (tx) => tx.status === 'completed' && isTodayTimestamp(tx.createdAt),
+      ).length,
+    [transactions],
   )
 
   const enrichedProducts = useMemo(() => {
@@ -81,7 +81,7 @@ export default function KasirPage() {
       const initialStock = Math.max(0, Number(product.initialStock) || 0)
       const soldQty = soldQtyByProduct[product.id] || 0
       const remainingStock = Math.max(0, initialStock - soldQty)
-      const inCartQty = cart[product.id] || 0
+      const inCartQty = Math.min(cart[product.id] || 0, remainingStock)
       const remainingAfterCart = Math.max(0, remainingStock - inCartQty)
 
       return {
@@ -106,10 +106,7 @@ export default function KasirPage() {
   const cartItems = useMemo(() => {
     const list = []
     for (const product of enrichedProducts) {
-      const qty = cart[product.id] || 0
-      if (qty <= 0) continue
-      const safeQty = Math.min(qty, product.remainingStock)
-      if (safeQty <= 0) continue
+      if (product.inCartQty <= 0) continue
       const sellPrice = Math.max(0, Number(product.sellPrice) || 0)
       list.push({
         productId: product.id,
@@ -119,13 +116,13 @@ export default function KasirPage() {
         ownerName: product.ownerName || '',
         costPrice: Math.max(0, Number(product.costPrice) || 0),
         sellPrice,
-        qty: safeQty,
-        subtotal: safeQty * sellPrice,
+        qty: product.inCartQty,
+        subtotal: product.inCartQty * sellPrice,
         availableStock: product.remainingStock,
       })
     }
     return list
-  }, [enrichedProducts, cart])
+  }, [enrichedProducts])
 
   const totalCartQty = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.qty, 0),
@@ -137,21 +134,9 @@ export default function KasirPage() {
     [cartItems],
   )
 
-  const handleAddToCart = (product) => {
-    if (product.remainingAfterCart <= 0) return
-    setCart((prev) => {
-      const currentQty = prev[product.id] || 0
-      if (currentQty >= product.remainingStock) return prev
-      return {
-        ...prev,
-        [product.id]: currentQty + 1,
-      }
-    })
-  }
-
   const handleIncrementCartItem = (productId) => {
     const target = enrichedProducts.find((p) => p.id === productId)
-    if (!target) return
+    if (!target || target.remainingStock <= 0) return
     setCart((prev) => {
       const currentQty = prev[productId] || 0
       if (currentQty >= target.remainingStock) return prev
@@ -236,30 +221,29 @@ export default function KasirPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#F4F7FC] pb-28">
-      {/* Minimalist Header (48px) */}
-      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 px-4 backdrop-blur-md">
-        <div className="mx-auto flex h-12 max-w-2xl items-center justify-between gap-2">
+    <div className="min-h-dvh bg-bg-app pb-28">
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 pt-5">
+        {/* Minimalist Top Bar */}
+        <header className="flex h-12 items-center justify-between gap-2">
           <button
             type="button"
             onClick={handleBackToDashboard}
-            className="inline-flex items-center gap-1 rounded-full bg-[#F4F7FC] px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] transition hover:bg-[#EFF6FF] hover:text-[#3B82F6]"
+            className="inline-flex items-center gap-1 rounded-full bg-surface/85 px-3 py-1.5 text-[12px] font-semibold text-text-muted shadow-soft transition hover:text-text-main"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Dashboard</span>
+            <span>← Dashboard</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setIsHistoryOpen(true)}
               aria-label="Riwayat Transaksi"
-              className="relative inline-flex items-center gap-1.5 rounded-full bg-[#EFF6FF] px-3 py-1.5 text-[12px] font-semibold text-[#3B82F6] transition hover:bg-[#DBEAFE]"
+              className="shadow-soft inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-[12px] font-semibold text-text-main transition hover:bg-surface-tint"
             >
-              <History className="h-3.5 w-3.5" />
+              <ReceiptText className="h-4 w-4 text-primary-dark" />
               <span>Riwayat</span>
               {todayCompletedCount > 0 && (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#3B82F6] px-1 text-[10px] font-bold text-white tabular-nums">
+                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-on-primary tabular-nums">
                   {todayCompletedCount}
                 </span>
               )}
@@ -267,147 +251,196 @@ export default function KasirPage() {
 
             <ConnectionStatusBadge compact />
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
-        {/* Search Bar Cepat */}
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari produk..."
-            className="w-full rounded-full border border-white bg-white py-3 pr-10 pl-11 text-[14px] text-[#0F172A] shadow-[0_4px_20px_rgba(0,0,0,0.03)] placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Hapus pencarian"
-              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Katalog Produk (Grid 2 Kolom) */}
-        {isProductsLoading ? (
-          <div className="grid grid-cols-2 gap-3">
-            {[1, 2, 3, 4].map((idx) => (
-              <div
-                key={idx}
-                className="rucash-card h-36 animate-pulse bg-white/80 p-4"
-              />
-            ))}
-          </div>
-        ) : filteredProducts.length === 0 ? (
-          <div className="rucash-card flex flex-col items-center justify-center px-6 py-12 text-center">
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#3B82F6]">
-              <Package className="h-6 w-6" />
-            </div>
-            <h2 className="text-[15px] font-semibold text-[#0F172A]">
-              {products.length === 0
-                ? 'Belum Ada Produk di Katalog'
-                : 'Produk Tidak Ditemukan'}
-            </h2>
-            <p className="mt-1 max-w-xs text-[13px] text-[#526077]">
-              {products.length === 0
-                ? 'Tambahkan produk terlebih dahulu melalui tab Master Produk di Dashboard.'
-                : 'Coba kata kunci lain untuk mencari produk.'}
-            </p>
-            {products.length === 0 && (
+        {/* Pill Search Bar */}
+        <section aria-label="Pencarian Cepat">
+          <div className="relative flex items-center">
+            <Search className="pointer-events-none absolute left-4 h-4.5 w-4.5 text-text-muted" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari menu atau jajanan..."
+              className="shadow-soft w-full rounded-full border border-outline-variant bg-surface py-3 pr-10 pl-11 text-[14px] font-medium text-text-main placeholder:text-text-muted/60 transition focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
+            />
+            {searchQuery && (
               <button
                 type="button"
-                onClick={handleBackToDashboard}
-                className="mt-4 rounded-full bg-[#3B82F6] px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm hover:bg-[#2563EB]"
+                onClick={() => setSearchQuery('')}
+                aria-label="Hapus pencarian"
+                className="absolute right-3 rounded-full p-1 text-text-muted hover:text-text-main"
               >
-                Ke Dashboard
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
-        ) : (
-          <section
-            aria-label="Katalog Produk Kasir"
-            className="grid grid-cols-2 gap-3"
-          >
-            {filteredProducts.map((product) => {
-              const isOutOfStock = product.remainingAfterCart <= 0
-              const hasInCart = product.inCartQty > 0
+        </section>
 
-              return (
+        {/* Katalog Produk (Grid 2 Kolom + Stepper Langsung di Kartu) */}
+        <main className="flex-1">
+          {isProductsLoading ? (
+            <div className="grid grid-cols-2 gap-3.5">
+              {[1, 2, 3, 4].map((idx) => (
+                <div
+                  key={idx}
+                  className="rucash-card h-44 animate-pulse bg-surface/80 p-4"
+                />
+              ))}
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="rucash-card flex flex-col items-center justify-center px-6 py-12 text-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-surface-tint text-primary-dark">
+                <Package className="h-6 w-6" />
+              </div>
+              <h2 className="text-[15px] font-bold text-text-main">
+                {products.length === 0
+                  ? 'Belum Ada Produk di Katalog'
+                  : 'Produk Tidak Ditemukan'}
+              </h2>
+              <p className="mt-1 max-w-xs text-[13px] font-medium text-text-muted">
+                {products.length === 0
+                  ? 'Tambahkan produk terlebih dahulu melalui menu Produk di Dashboard.'
+                  : 'Coba kata kunci lain untuk mencari menu.'}
+              </p>
+              {products.length === 0 && (
                 <button
-                  key={product.id}
                   type="button"
-                  disabled={isOutOfStock}
-                  onClick={() => handleAddToCart(product)}
-                  className={`rucash-card relative flex flex-col justify-between border p-4 text-left transition active:scale-[0.98] ${
-                    isOutOfStock
-                      ? 'cursor-not-allowed border-slate-200/70 opacity-55'
-                      : hasInCart
-                        ? 'border-[#3B82F6] ring-2 ring-[#3B82F6]/15 hover:shadow-md'
-                        : 'border-white hover:border-[#3B82F6]/30 hover:shadow-md'
-                  }`}
+                  onClick={handleBackToDashboard}
+                  className="mt-4 rounded-full bg-primary px-5 py-2.5 text-[13px] font-semibold text-on-primary shadow-soft hover:bg-primary-light"
                 >
-                  <div className="w-full">
-                    <div className="flex items-center justify-between gap-1">
+                  Ke Dashboard
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 items-stretch gap-3.5">
+              {filteredProducts.map((product) => {
+                const isConsignment = product.ownershipType === 'consignment'
+                const isSoldOut = product.remainingStock <= 0
+                const isAtMaxStock = product.inCartQty >= product.remainingStock
+                const inCart = product.inCartQty > 0
+
+                return (
+                  <article
+                    key={product.id}
+                    className={`flex h-full flex-col justify-between gap-2.5 rounded-[24px] p-4 transition ${
+                      isSoldOut
+                        ? 'cursor-not-allowed border border-outline-variant bg-bg-app'
+                        : inCart
+                          ? 'shadow-soft bg-surface ring-2 ring-primary'
+                          : 'shadow-soft bg-surface'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-1.5">
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                          isOutOfStock
-                            ? 'bg-rose-100 text-rose-700'
-                            : product.remainingStock <= 5
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-[#F0FDF4] text-[#15803D]'
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                          isSoldOut
+                            ? 'bg-surface text-text-muted'
+                            : isConsignment
+                              ? 'bg-surface-lavender text-text-main'
+                              : 'bg-surface-tint text-primary-dark'
                         }`}
                       >
-                        {isOutOfStock
-                          ? 'Habis'
-                          : `Sisa: ${formatNumber(product.remainingStock)} pcs`}
+                        {isConsignment ? (
+                          <Handshake className="h-4 w-4" />
+                        ) : (
+                          <Store className="h-4 w-4" />
+                        )}
                       </span>
 
-                      {hasInCart && (
-                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3B82F6] px-1.5 text-[10px] font-bold text-white tabular-nums">
-                          {product.inCartQty}
-                        </span>
-                      )}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                          isSoldOut
+                            ? 'bg-error-surface text-on-error-surface'
+                            : 'bg-surface-tint text-primary-dark'
+                        }`}
+                      >
+                        {isSoldOut
+                          ? 'Habis'
+                          : `Sisa: ${formatNumber(product.remainingStock)}`}
+                      </span>
                     </div>
 
-                    <h3 className="mt-3 line-clamp-2 text-[14px] leading-snug font-semibold text-[#0F172A]">
-                      {product.name}
-                    </h3>
-                  </div>
+                    <div className="flex flex-col gap-1">
+                      <h2
+                        className={`line-clamp-2 text-[14px] leading-snug font-bold ${
+                          isSoldOut ? 'text-text-muted' : 'text-text-main'
+                        }`}
+                      >
+                        {product.name}
+                      </h2>
+                      <span
+                        className={`text-[17px] font-bold tabular-nums ${
+                          isSoldOut ? 'text-text-muted' : 'text-text-main'
+                        }`}
+                      >
+                        {formatRupiah(product.sellPrice)}
+                      </span>
+                    </div>
 
-                  <p className="mt-3 text-[16px] font-bold text-[#3B82F6] tabular-nums">
-                    {formatRupiah(product.sellPrice)}
-                  </p>
-                </button>
-              )
-            })}
-          </section>
-        )}
-      </main>
+                    {/* Direct Card Action: Tambah / Stepper − qty ＋ / Stok Habis */}
+                    <div className="pt-1">
+                      {isSoldOut ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="w-full cursor-not-allowed rounded-full bg-surface/60 py-1.5 text-[12px] font-semibold text-text-muted"
+                        >
+                          Stok Habis
+                        </button>
+                      ) : !inCart ? (
+                        <button
+                          type="button"
+                          onClick={() => handleIncrementCartItem(product.id)}
+                          className="w-full rounded-full bg-surface-tint py-1.5 text-[12px] font-semibold text-primary-dark transition hover:bg-primary hover:text-on-primary active:scale-95"
+                        >
+                          ＋ Tambah
+                        </button>
+                      ) : (
+                        <div className="flex items-center justify-between rounded-full bg-bg-app p-1">
+                          <button
+                            type="button"
+                            onClick={() => handleDecrementCartItem(product.id)}
+                            aria-label={`Kurangi ${product.name}`}
+                            className="shadow-soft flex h-7 w-7 items-center justify-center rounded-full bg-surface text-[15px] font-bold text-text-main transition hover:bg-outline-variant active:scale-95"
+                          >
+                            −
+                          </button>
+                          <span className="text-[14px] font-bold text-text-main tabular-nums">
+                            {product.inCartQty}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={isAtMaxStock}
+                            onClick={() => handleIncrementCartItem(product.id)}
+                            aria-label={`Tambah ${product.name}`}
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-on-primary transition hover:bg-primary-light active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            ＋
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </main>
+      </div>
 
-      {/* Floating Cart Bar (muncul saat >= 1 item) */}
+      {/* Floating Cart Bar (Dark Charcoal Pill + Lime Bayar Button) */}
       {totalCartQty > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
-          <div className="pointer-events-auto flex w-full max-w-2xl items-center justify-between rounded-full bg-[#0F172A] py-2.5 pr-2.5 pl-4 text-white shadow-[0_14px_34px_rgba(15,23,42,0.34)]">
-            <div className="flex items-center gap-3">
-              <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/10">
-                <ShoppingBag className="h-4.5 w-4.5 text-[#93C5FD]" />
-                <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3B82F6] px-1 text-[10px] font-bold text-white tabular-nums">
-                  {totalCartQty}
-                </span>
+        <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-5">
+          <div className="shadow-float flex items-center justify-between gap-4 rounded-full bg-dark-surface p-2 pl-5">
+            <div className="flex flex-col">
+              <span className="text-[12px] font-semibold text-on-dark-surface/80 tabular-nums">
+                {totalCartQty} Item dipilih
               </span>
-              <div>
-                <p className="text-[11px] text-slate-300 tabular-nums">
-                  {totalCartQty} item dipilih
-                </p>
-                <p className="text-[16px] font-bold tabular-nums">
-                  {formatRupiah(totalCartAmount)}
-                </p>
-              </div>
+              <span className="text-[18px] font-bold text-on-dark-surface tabular-nums">
+                {formatRupiah(totalCartAmount)}
+              </span>
             </div>
 
             <button
@@ -416,9 +449,9 @@ export default function KasirPage() {
                 setTxError('')
                 setIsPaymentOpen(true)
               }}
-              className="rounded-full bg-[#3B82F6] px-6 py-2.5 text-[14px] font-semibold text-white shadow-[0_6px_16px_rgba(59,130,246,0.4)] transition hover:bg-[#2563EB] active:scale-[0.98]"
+              className="rounded-full bg-primary px-5 py-2.5 text-[15px] font-bold text-on-primary transition hover:bg-primary-light active:scale-95"
             >
-              Bayar
+              Bayar →
             </button>
           </div>
         </div>
@@ -447,45 +480,50 @@ export default function KasirPage() {
         />
       )}
 
-      {/* Modal Riwayat & Void Transaksi */}
+      {/* Modal Riwayat Transaksi (Edit, Void, Hapus) */}
       {isHistoryOpen && (
         <TransactionHistoryModal
-          todayTransactions={todayTransactions}
+          transactions={transactions}
+          products={products}
+          standName={standProfile.standName}
+          backLabel="← Kasir"
+          onlyToday
           onClose={() => setIsHistoryOpen(false)}
         />
       )}
 
-      {/* Dialog Konfirmasi Kosongkan Keranjang saat Kembali ke Dashboard */}
+      {/* Dialog Konfirmasi Kosongkan Keranjang */}
       {isLeaveConfirmOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-5 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-text-main/45 p-5 backdrop-blur-[2px]"
         >
           <div className="rucash-card w-full max-w-sm p-6 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
               <AlertTriangle className="h-6 w-6" />
             </div>
-            <h2 className="text-[17px] font-semibold text-[#0F172A]">
+            <h2 className="text-[18px] font-bold text-text-main">
               Kosongkan Keranjang?
             </h2>
-            <p className="mt-1.5 text-[13px] text-[#526077]">
-              Masih ada <strong className="text-[#0F172A]">{totalCartQty} item</strong>{' '}
-              di keranjang aktif. Kembali ke Dashboard akan mengosongkan
-              keranjang ini.
+            <p className="mt-1.5 text-[13px] font-medium text-text-muted">
+              Masih ada{' '}
+              <strong className="text-text-main">{totalCartQty} item</strong> di
+              keranjang aktif. Kembali ke Dashboard akan mengosongkan keranjang
+              ini.
             </p>
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-5 flex gap-2">
               <button
                 type="button"
                 onClick={() => setIsLeaveConfirmOpen(false)}
-                className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-[#526077] hover:bg-slate-50"
+                className="flex-1 rounded-full bg-bg-app py-2.5 text-[13px] font-semibold text-text-main"
               >
                 Tetap di Kasir
               </button>
               <button
                 type="button"
                 onClick={handleConfirmLeave}
-                className="flex-1 rounded-full bg-[#3B82F6] px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-[#2563EB]"
+                className="flex-1 rounded-full bg-primary py-2.5 text-[13px] font-semibold text-on-primary hover:bg-primary-light"
               >
                 Ya, Kembali
               </button>

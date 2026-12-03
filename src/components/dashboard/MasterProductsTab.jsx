@@ -1,14 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
   AlertTriangle,
-  Handshake,
   Package,
   Pencil,
   Plus,
   Search,
-  Store,
   Trash2,
-  TrendingUp,
   X,
 } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
@@ -37,6 +34,7 @@ function createEmptyForm(defaultStandName) {
 export default function MasterProductsTab({
   products,
   standProfile,
+  soldQtyByProduct = {},
   isLoading,
 }) {
   const { touchAdminSession } = useAuth()
@@ -141,10 +139,6 @@ export default function MasterProductsTab({
 
   const marginPerUnit =
     (Number(form.sellPrice) || 0) - (Number(form.costPrice) || 0)
-  const marginPercent =
-    form.sellPrice > 0 ? Math.round((marginPerUnit / form.sellPrice) * 100) : 0
-  const estimatedTotalMargin =
-    marginPerUnit * (Number(form.initialStock) || 0)
 
   const handleSubmitForm = async (event) => {
     event.preventDefault()
@@ -212,62 +206,43 @@ export default function MasterProductsTab({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Summary Row */}
-      <div className="grid grid-cols-3 gap-2.5">
-        <div className="rucash-card p-3.5 text-center">
-          <p className="text-[11px] font-medium text-[#526077]">Total Produk</p>
-          <p className="mt-1 text-[20px] font-bold text-[#0F172A] tabular-nums">
-            {stats.total}
-          </p>
-          <p className="text-[10px] text-[#526077]">
-            {stats.standCount} Stand • {stats.consignmentCount} Titipan
-          </p>
+    <div className="flex flex-col gap-4">
+      {/* Header Row */}
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="flex flex-col">
+          <h1 className="text-[28px] leading-[34px] font-extrabold tracking-tight text-text-main">
+            Master Produk
+          </h1>
+          <span className="text-[12px] font-medium text-text-muted tabular-nums">
+            {stats.total} Jenis Produk • Total Stok Awal:{' '}
+            {formatNumber(stats.totalStock)} pcs
+          </span>
         </div>
 
-        <div className="rucash-card p-3.5 text-center">
-          <p className="text-[11px] font-medium text-[#526077]">Milik Stand</p>
-          <p className="mt-1 text-[20px] font-bold text-[#3B82F6] tabular-nums">
-            {stats.standCount}
-          </p>
-          <p className="text-[10px] text-[#526077]">item aktif</p>
-        </div>
-
-        <div className="rucash-card p-3.5 text-center">
-          <p className="text-[11px] font-medium text-[#526077]">Stok Awal</p>
-          <p className="mt-1 text-[20px] font-bold text-[#22C55E] tabular-nums">
-            {formatNumber(stats.totalStock)}
-          </p>
-          <p className="text-[10px] text-[#526077]">total pcs</p>
-        </div>
+        <button
+          type="button"
+          onClick={openAddModal}
+          className="shadow-soft inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-3.5 py-2 text-[12px] font-semibold text-on-primary transition hover:bg-primary-light active:scale-95"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Tambah</span>
+        </button>
       </div>
 
-      {/* Toolbar: Search + Add Button */}
-      <div className="rucash-card space-y-3 p-4">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama produk atau penitip..."
-              className="w-full rounded-full border border-slate-200 bg-[#F8FAFC] py-2.5 pr-4 pl-10 text-[13px] text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#3B82F6] px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_6px_16px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] active:scale-[0.98]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Tambah Produk</span>
-          </button>
+      {/* Search & Filter Bar */}
+      <div className="rucash-card flex flex-col gap-2.5 p-4">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-text-muted" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari produk atau nama penitip..."
+            className="w-full rounded-full border border-outline-variant bg-bg-app py-2 pr-4 pl-10 text-[14px] font-medium text-text-main placeholder:text-text-muted/60 transition focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
+          />
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all', label: `Semua (${stats.total})` },
             { id: 'stand', label: `Milik Stand (${stats.standCount})` },
@@ -285,10 +260,10 @@ export default function MasterProductsTab({
                   setFilterType(pill.id)
                   touchAdminSession(true)
                 }}
-                className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition ${
+                className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition ${
                   active
-                    ? 'bg-[#0F172A] text-white'
-                    : 'bg-[#F4F7FC] text-[#526077] hover:bg-slate-200/70 hover:text-[#0F172A]'
+                    ? 'bg-dark-surface text-on-dark-surface'
+                    : 'bg-bg-app text-text-muted hover:text-text-main'
                 }`}
               >
                 {pill.label}
@@ -300,25 +275,25 @@ export default function MasterProductsTab({
 
       {/* Product List */}
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {[1, 2, 3].map((idx) => (
             <div
               key={idx}
-              className="rucash-card h-28 animate-pulse bg-white/80 p-4"
+              className="rucash-card h-28 animate-pulse bg-surface/80 p-4"
             />
           ))}
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="rucash-card flex flex-col items-center justify-center px-6 py-10 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#3B82F6]">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-surface-tint text-primary-dark">
             <Package className="h-6 w-6" />
           </div>
-          <h3 className="text-[15px] font-semibold text-[#0F172A]">
+          <h3 className="text-[15px] font-bold text-text-main">
             {products.length === 0
               ? 'Belum Ada Produk Terdaftar'
               : 'Produk Tidak Ditemukan'}
           </h3>
-          <p className="mt-1 max-w-xs text-[13px] text-[#526077]">
+          <p className="mt-1 max-w-xs text-[13px] font-medium text-text-muted">
             {products.length === 0
               ? 'Tambahkan produk Milik Stand atau Barang Titipan agar siap dijual di Mesin Kasir.'
               : 'Coba ubah kata kunci pencarian atau filter kategori kepemilikan.'}
@@ -327,7 +302,7 @@ export default function MasterProductsTab({
             <button
               type="button"
               onClick={openAddModal}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#3B82F6] px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#2563EB]"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-[13px] font-semibold text-on-primary shadow-soft transition hover:bg-primary-light"
             >
               <Plus className="h-4 w-4" />
               <span>Tambah Produk Pertama</span>
@@ -335,52 +310,34 @@ export default function MasterProductsTab({
           )}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-2.5">
           {filteredProducts.map((product) => {
             const isConsignment = product.ownershipType === 'consignment'
-            const unitMargin =
-              (Number(product.sellPrice) || 0) -
-              (Number(product.costPrice) || 0)
+            const initialStock = Math.max(0, Number(product.initialStock) || 0)
+            const soldQty = soldQtyByProduct[product.id] || 0
+            const remainingStock = Math.max(0, initialStock - soldQty)
 
             return (
               <article
                 key={product.id}
-                className="rucash-card border border-white p-4 sm:p-5"
+                className="rucash-card flex flex-col gap-3 p-4"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                          isConsignment
-                            ? 'bg-[#FAF5FF] text-[#A855F7]'
-                            : 'bg-[#EFF6FF] text-[#3B82F6]'
-                        }`}
-                      >
-                        {isConsignment ? (
-                          <Handshake className="h-3 w-3" />
-                        ) : (
-                          <Store className="h-3 w-3" />
-                        )}
-                        <span>
-                          {isConsignment ? 'Barang Titipan' : 'Milik Stand'}
-                        </span>
-                      </span>
-
-                      <span className="rounded-full bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-semibold text-[#15803D] tabular-nums">
-                        Stok Awal: {formatNumber(product.initialStock)} pcs
-                      </span>
-                    </div>
-
-                    <h3 className="mt-2 truncate text-[16px] font-semibold text-[#0F172A]">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <h2 className="truncate text-[15px] font-bold text-text-main">
                       {product.name}
-                    </h3>
-                    <p className="text-[12px] text-[#526077]">
-                      {isConsignment ? 'Penitip: ' : 'Pemilik: '}
-                      <span className="font-medium text-[#0F172A]">
-                        {product.ownerName || standLabel}
-                      </span>
-                    </p>
+                    </h2>
+                    <span
+                      className={`inline-flex self-start rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
+                        isConsignment
+                          ? 'bg-surface-lavender text-text-main'
+                          : 'bg-surface-tint text-primary-dark'
+                      }`}
+                    >
+                      {isConsignment
+                        ? `Titipan: ${product.ownerName || 'Penitip'}`
+                        : 'Milik Stand'}
+                    </span>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -388,7 +345,7 @@ export default function MasterProductsTab({
                       type="button"
                       onClick={() => openEditModal(product)}
                       aria-label={`Edit ${product.name}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F4F7FC] text-[#526077] transition hover:bg-[#EFF6FF] hover:text-[#3B82F6]"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-bg-app text-text-main transition hover:bg-surface-tint"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
@@ -396,49 +353,40 @@ export default function MasterProductsTab({
                       type="button"
                       onClick={() => setDeletingProduct(product)}
                       aria-label={`Hapus ${product.name}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F4F7FC] text-[#526077] transition hover:bg-rose-50 hover:text-rose-600"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-error-surface text-on-error-surface transition hover:opacity-85"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
 
-                {/* Pricing Breakdown */}
-                <div className="mt-3.5 grid grid-cols-3 gap-2 rounded-2xl bg-[#F4F7FC] p-3">
+                <div className="grid grid-cols-3 gap-2 border-t border-outline-variant pt-2.5">
                   <div>
-                    <p className="text-[10px] font-medium text-[#526077]">
-                      {isConsignment ? 'Setor Penitip' : 'Harga Modal'}
-                    </p>
-                    <p className="mt-0.5 text-[13px] font-semibold text-[#0F172A] tabular-nums">
+                    <span className="block text-[11px] font-semibold text-text-muted">
+                      Stok (Sisa/Awal)
+                    </span>
+                    <span className="text-[14px] font-bold text-text-main tabular-nums">
+                      {formatNumber(remainingStock)} /{' '}
+                      {formatNumber(initialStock)}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="block text-[11px] font-semibold text-text-muted">
+                      {isConsignment ? 'Setor Penitip' : 'Modal/pcs'}
+                    </span>
+                    <span className="text-[14px] font-bold text-text-main tabular-nums">
                       {formatRupiah(product.costPrice)}
-                    </p>
+                    </span>
                   </div>
 
-                  <div>
-                    <p className="text-[10px] font-medium text-[#526077]">
+                  <div className="text-right">
+                    <span className="block text-[11px] font-semibold text-text-muted">
                       Harga Jual
-                    </p>
-                    <p className="mt-0.5 text-[13px] font-bold text-[#3B82F6] tabular-nums">
+                    </span>
+                    <span className="text-[14px] font-bold text-primary-dark tabular-nums">
                       {formatRupiah(product.sellPrice)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-[10px] font-medium text-[#526077]">
-                      Margin / pcs
-                    </p>
-                    <p
-                      className={`mt-0.5 text-[13px] font-bold tabular-nums ${
-                        unitMargin > 0
-                          ? 'text-[#15803D]'
-                          : unitMargin < 0
-                            ? 'text-rose-600'
-                            : 'text-amber-600'
-                      }`}
-                    >
-                      {unitMargin >= 0 ? '+' : ''}
-                      {formatRupiah(unitMargin)}
-                    </p>
+                    </span>
                   </div>
                 </div>
               </article>
@@ -447,104 +395,82 @@ export default function MasterProductsTab({
         </div>
       )}
 
-      {/* Bottom Sheet / Modal Tambah & Edit Produk */}
+      {/* Bottom Sheet Tambah & Edit Produk */}
       {isFormOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="product-modal-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/45 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-text-main/40 backdrop-blur-[2px] sm:items-center sm:p-4"
         >
-          <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[32px] bg-white p-6 shadow-2xl sm:rounded-[28px]">
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h2
-                  id="product-modal-title"
-                  className="text-[18px] font-semibold text-[#0F172A]"
-                >
-                  {editingProductId ? 'Edit Produk' : 'Tambah Produk Baru'}
-                </h2>
-                <p className="text-[12px] text-[#526077]">
-                  Atur kepemilikan, stok awal, dan harga jual produk.
-                </p>
-              </div>
+          <div className="shadow-float max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-surface p-6 sm:rounded-[28px]">
+            <div className="mb-4 flex items-center justify-between">
+              <h2
+                id="product-modal-title"
+                className="text-[18px] font-bold text-text-main"
+              >
+                {editingProductId ? 'Edit Produk' : 'Tambah Produk'}
+              </h2>
               <button
                 type="button"
                 onClick={closeFormModal}
                 aria-label="Tutup form"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[#526077] transition hover:bg-slate-200 hover:text-[#0F172A]"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-bg-app text-text-muted hover:text-text-main"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitForm} className="space-y-4">
+            <form onSubmit={handleSubmitForm} className="flex flex-col gap-3.5">
               {/* Tipe Kepemilikan */}
-              <div>
-                <span className="mb-1.5 block text-[13px] font-medium text-[#0F172A]">
-                  Tipe Kepemilikan
-                </span>
-                <div className="grid grid-cols-2 gap-2 rounded-full bg-[#F4F7FC] p-1">
-                  <button
-                    type="button"
-                    onClick={() => handleOwnershipChange('stand')}
-                    className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[13px] font-semibold transition ${
-                      form.ownershipType === 'stand'
-                        ? 'bg-[#3B82F6] text-white shadow-sm'
-                        : 'text-[#526077] hover:text-[#0F172A]'
-                    }`}
-                  >
-                    <Store className="h-4 w-4" />
-                    <span>Milik Stand</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleOwnershipChange('consignment')}
-                    className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[13px] font-semibold transition ${
-                      form.ownershipType === 'consignment'
-                        ? 'bg-[#A855F7] text-white shadow-sm'
-                        : 'text-[#526077] hover:text-[#0F172A]'
-                    }`}
-                  >
-                    <Handshake className="h-4 w-4" />
-                    <span>Barang Titipan</span>
-                  </button>
-                </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleOwnershipChange('stand')}
+                  className={`rounded-full py-2 text-[12px] font-semibold transition ${
+                    form.ownershipType === 'stand'
+                      ? 'bg-dark-surface text-on-dark-surface'
+                      : 'bg-bg-app text-text-muted'
+                  }`}
+                >
+                  Milik Stand
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOwnershipChange('consignment')}
+                  className={`rounded-full py-2 text-[12px] font-semibold transition ${
+                    form.ownershipType === 'consignment'
+                      ? 'bg-dark-surface text-on-dark-surface'
+                      : 'bg-bg-app text-text-muted'
+                  }`}
+                >
+                  Barang Titipan
+                </button>
               </div>
 
-              {/* Nama Produk */}
-              <div>
-                <label
-                  htmlFor="product-name"
-                  className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
-                >
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold text-text-muted">
                   Nama Produk
-                </label>
+                </span>
                 <input
-                  id="product-name"
                   type="text"
                   value={form.name}
                   onChange={(e) => {
                     setForm((prev) => ({ ...prev, name: e.target.value }))
                     if (formError) setFormError('')
                   }}
-                  placeholder="Contoh: Es Susu Kurma / Risoles Mayo"
-                  className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-[14px] text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
+                  placeholder="Contoh: Risoles Mayo Smoked Beef"
+                  className="w-full rounded-[16px] border border-outline-variant bg-bg-app px-3.5 py-2.5 text-[14px] font-medium text-text-main focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
                 />
-              </div>
+              </label>
 
-              {/* Nama Pemilik / Penitip */}
-              <div>
-                <label
-                  htmlFor="product-owner"
-                  className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
-                >
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold text-text-muted">
                   {form.ownershipType === 'stand'
                     ? 'Nama Pemilik (Otomatis Nama Stand)'
-                    : 'Nama Penitip'}
-                </label>
+                    : 'Nama Penitip (wajib jika Barang Titipan)'}
+                </span>
                 <input
-                  id="product-owner"
                   type="text"
                   value={
                     form.ownershipType === 'stand' ? standLabel : form.ownerName
@@ -554,225 +480,147 @@ export default function MasterProductsTab({
                     setForm((prev) => ({ ...prev, ownerName: e.target.value }))
                     if (formError) setFormError('')
                   }}
-                  placeholder="Contoh: Ustadzah Aisyah / Kelas X"
-                  className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-[14px] text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-[#526077]"
+                  placeholder="Contoh: Nafisah (XI-B)"
+                  className="w-full rounded-[16px] border border-outline-variant bg-bg-app px-3.5 py-2.5 text-[14px] font-medium text-text-main focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none disabled:opacity-65"
                 />
-              </div>
+              </label>
 
-              {/* Stok Awal */}
-              <div>
-                <label
-                  htmlFor="product-stock"
-                  className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
-                >
-                  Stok Awal (pcs)
+              <div className="grid grid-cols-3 gap-2">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-semibold text-text-muted">
+                    Stok Awal
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={
+                      form.initialStock > 0
+                        ? formatNumber(form.initialStock)
+                        : ''
+                    }
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        initialStock: parseNumericInput(e.target.value),
+                      }))
+                    }
+                    placeholder="0"
+                    className="w-full rounded-[16px] border border-outline-variant bg-bg-app px-3 py-2 text-[13px] font-bold text-text-main tabular-nums focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
+                  />
                 </label>
-                <input
-                  id="product-stock"
-                  type="text"
-                  inputMode="numeric"
-                  value={
-                    form.initialStock > 0 ? formatNumber(form.initialStock) : ''
-                  }
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      initialStock: parseNumericInput(e.target.value),
-                    }))
-                  }
-                  placeholder="0"
-                  className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-[14px] font-semibold text-[#0F172A] tabular-nums placeholder:font-normal placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
-                />
-              </div>
 
-              {/* Harga Modal/Setor & Harga Jual */}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="product-cost"
-                    className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
-                  >
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-semibold text-text-muted">
                     {form.ownershipType === 'consignment'
-                      ? 'Harga Setor Penitip / pcs'
-                      : 'Harga Modal / pcs'}
-                  </label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[13px] font-semibold text-[#526077]">
-                      Rp
-                    </span>
-                    <input
-                      id="product-cost"
-                      type="text"
-                      inputMode="numeric"
-                      value={
-                        form.costPrice > 0 ? formatNumber(form.costPrice) : ''
-                      }
-                      onChange={(e) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          costPrice: parseNumericInput(e.target.value),
-                        }))
-                      }
-                      placeholder="0"
-                      className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] py-3 pr-4 pl-11 text-[14px] font-semibold text-[#0F172A] tabular-nums placeholder:font-normal placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
-                    />
-                  </div>
-                </div>
+                      ? 'Setor/pcs'
+                      : 'Modal/pcs'}
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={
+                      form.costPrice > 0 ? formatNumber(form.costPrice) : ''
+                    }
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        costPrice: parseNumericInput(e.target.value),
+                      }))
+                    }
+                    placeholder="0"
+                    className="w-full rounded-[16px] border border-outline-variant bg-bg-app px-3 py-2 text-[13px] font-bold text-text-main tabular-nums focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
+                  />
+                </label>
 
-                <div>
-                  <label
-                    htmlFor="product-sell"
-                    className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
-                  >
-                    Harga Jual / pcs
-                  </label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[13px] font-semibold text-[#526077]">
-                      Rp
-                    </span>
-                    <input
-                      id="product-sell"
-                      type="text"
-                      inputMode="numeric"
-                      value={
-                        form.sellPrice > 0 ? formatNumber(form.sellPrice) : ''
-                      }
-                      onChange={(e) => {
-                        setForm((prev) => ({
-                          ...prev,
-                          sellPrice: parseNumericInput(e.target.value),
-                        }))
-                        if (formError) setFormError('')
-                      }}
-                      placeholder="0"
-                      className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] py-3 pr-4 pl-11 text-[14px] font-semibold text-[#0F172A] tabular-nums placeholder:font-normal placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
-                    />
-                  </div>
-                </div>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-semibold text-text-muted">
+                    Jual/pcs
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={
+                      form.sellPrice > 0 ? formatNumber(form.sellPrice) : ''
+                    }
+                    onChange={(e) => {
+                      setForm((prev) => ({
+                        ...prev,
+                        sellPrice: parseNumericInput(e.target.value),
+                      }))
+                      if (formError) setFormError('')
+                    }}
+                    placeholder="0"
+                    className="w-full rounded-[16px] border border-outline-variant bg-bg-app px-3 py-2 text-[13px] font-bold text-text-main tabular-nums focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
+                  />
+                </label>
               </div>
 
-              {/* Live Preview Margin / Laba per pcs */}
+              {/* Estimasi Margin */}
               <div
-                className={`rounded-2xl border p-4 ${
+                className={`flex items-center justify-between rounded-[16px] p-3 ${
                   marginPerUnit < 0
-                    ? 'border-rose-200 bg-rose-50'
-                    : marginPerUnit === 0
-                      ? 'border-amber-200 bg-amber-50'
-                      : 'border-[#22C55E]/25 bg-[#F0FDF4]'
+                    ? 'bg-error-surface text-on-error-surface'
+                    : 'bg-success-surface text-on-success-surface'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-[12px] font-medium text-[#0F172A]">
-                    <TrendingUp
-                      className={`h-4 w-4 ${
-                        marginPerUnit < 0
-                          ? 'text-rose-600'
-                          : marginPerUnit === 0
-                            ? 'text-amber-600'
-                            : 'text-[#22C55E]'
-                      }`}
-                    />
-                    <span>Preview Margin / Laba per pcs</span>
-                  </span>
-                  {form.sellPrice > 0 && (
-                    <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F172A] tabular-nums">
-                      {marginPercent}%
-                    </span>
-                  )}
-                </div>
-
-                <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                  <p
-                    className={`text-[22px] font-bold tabular-nums ${
-                      marginPerUnit < 0
-                        ? 'text-rose-600'
-                        : marginPerUnit === 0
-                          ? 'text-amber-700'
-                          : 'text-[#15803D]'
-                    }`}
-                  >
-                    {marginPerUnit >= 0 ? '+' : ''}
-                    {formatRupiah(marginPerUnit)}
-                  </p>
-                  <p className="text-[11px] text-[#526077] tabular-nums">
-                    Potensi habis:{' '}
-                    <strong className="text-[#0F172A]">
-                      {formatRupiah(estimatedTotalMargin)}
-                    </strong>
-                  </p>
-                </div>
-
-                {marginPerUnit < 0 && (
-                  <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-rose-600">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      Harga jual lebih rendah dari harga modal/setor!
-                    </span>
-                  </p>
-                )}
+                <span className="text-[12px] font-semibold">
+                  {marginPerUnit < 0
+                    ? 'Harga jual di bawah modal!'
+                    : 'Estimasi Margin / Untung per pcs'}
+                </span>
+                <span className="text-[15px] font-bold tabular-nums">
+                  {marginPerUnit >= 0 ? '+' : ''}
+                  {formatRupiah(marginPerUnit)}
+                </span>
               </div>
 
               {formError && (
                 <p
                   role="alert"
-                  className="rounded-2xl bg-rose-50 px-3.5 py-2.5 text-[12px] font-medium text-rose-600"
+                  className="flex items-center gap-1.5 rounded-[16px] bg-error-surface px-3 py-2 text-[12px] font-semibold text-on-error-surface"
                 >
-                  {formError}
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{formError}</span>
                 </p>
               )}
 
-              <div className="flex items-center gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={closeFormModal}
-                  className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-3 text-[13px] font-semibold text-[#526077] transition hover:bg-slate-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 rounded-full bg-[#3B82F6] px-4 py-3 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] disabled:opacity-60"
-                >
-                  {isSubmitting
-                    ? 'Menyimpan...'
-                    : editingProductId
-                      ? 'Simpan Perubahan'
-                      : 'Simpan Produk'}
-                </button>
-              </div>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full rounded-full bg-primary py-3 text-[14px] font-semibold text-on-primary transition hover:bg-primary-light disabled:opacity-60"
+              >
+                {isSubmitting ? 'Menyimpan...' : 'Simpan Produk'}
+              </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Modal Konfirmasi Hapus Produk */}
+      {/* Konfirmasi Hapus Produk */}
       {deletingProduct && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-5 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-text-main/40 p-5 backdrop-blur-[2px]"
         >
           <div className="rucash-card w-full max-w-sm p-6 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-error-surface text-on-error-surface">
               <Trash2 className="h-6 w-6" />
             </div>
-            <h3 className="text-[17px] font-semibold text-[#0F172A]">
+            <h3 className="text-[18px] font-bold text-text-main">
               Hapus Produk?
             </h3>
-            <p className="mt-1.5 text-[13px] text-[#526077]">
+            <p className="mt-1 text-[13px] font-medium text-text-muted">
               Produk{' '}
-              <strong className="text-[#0F172A]">
-                {deletingProduct.name}
-              </strong>{' '}
+              <strong className="text-text-main">{deletingProduct.name}</strong>{' '}
               akan dihapus dari Master Produk.
             </p>
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-5 flex gap-2">
               <button
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setDeletingProduct(null)}
-                className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-[#526077] hover:bg-slate-50"
+                className="flex-1 rounded-full bg-bg-app py-2.5 text-[13px] font-semibold text-text-main"
               >
                 Batal
               </button>
@@ -780,7 +628,7 @@ export default function MasterProductsTab({
                 type="button"
                 disabled={isDeleting}
                 onClick={handleConfirmDelete}
-                className="flex-1 rounded-full bg-rose-600 px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                className="flex-1 rounded-full bg-error py-2.5 text-[13px] font-semibold text-on-error disabled:opacity-60"
               >
                 {isDeleting ? 'Menghapus...' : 'Ya, Hapus'}
               </button>

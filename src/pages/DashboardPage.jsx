@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import {
-  Clock,
-  Database,
-  FileBarChart2,
+  BarChart3,
   Home,
+  Info,
   Lock,
   LogOut,
   Package,
   ShoppingBag,
   SlidersHorizontal,
+  Store,
 } from 'lucide-react'
 import ConnectionStatusBadge from '../components/ConnectionStatusBadge'
 import CashFlowReportTab from '../components/dashboard/CashFlowReportTab'
@@ -17,9 +17,9 @@ import DashboardHomeTab from '../components/dashboard/DashboardHomeTab'
 import MasterProductsTab from '../components/dashboard/MasterProductsTab'
 import PrintableCashFlowReport from '../components/dashboard/PrintableCashFlowReport'
 import StandSetupTab from '../components/dashboard/StandSetupTab'
+import TransactionHistoryModal from '../components/kasir/TransactionHistoryModal'
 import { ADMIN_GRACE_PERIOD_MS, useAuth } from '../context/useAuth'
-import { buildCashFlowReport } from '../lib/cashflow'
-import { isFirebaseConfigured } from '../lib/firebase'
+import { buildCashFlowReport, computeSoldQtyByProduct } from '../lib/cashflow'
 import {
   DEFAULT_STAND_PROFILE,
   isStandProfileComplete,
@@ -28,18 +28,11 @@ import {
   subscribeTransactions,
 } from '../lib/firestoreService'
 
-const TAB_TITLES = {
-  home: 'Ringkasan Stand',
-  products: 'Master Produk',
-  report: 'Laporan Cash Flow',
-  setup: 'Setup Stand & Modal',
-}
-
-function formatCountdown(ms) {
+function formatCompactCountdown(ms) {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000))
-  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0')
+  const minutes = Math.floor(totalSeconds / 60)
   const seconds = String(totalSeconds % 60).padStart(2, '0')
-  return `${minutes}:${seconds}`
+  return `${minutes}m ${seconds}d`
 }
 
 export default function DashboardPage() {
@@ -58,6 +51,7 @@ export default function DashboardPage() {
   const [products, setProducts] = useState([])
   const [isProductsLoading, setIsProductsLoading] = useState(true)
   const [transactions, setTransactions] = useState([])
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false)
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000)
@@ -96,6 +90,11 @@ export default function DashboardPage() {
     ? Math.max(0, ADMIN_GRACE_PERIOD_MS - (now - lastAdminAuthAt))
     : 0
 
+  const soldQtyByProduct = useMemo(
+    () => computeSoldQtyByProduct(transactions),
+    [transactions],
+  )
+
   const cashFlowReport = useMemo(
     () => buildCashFlowReport(standProfile, products, transactions),
     [standProfile, products, transactions],
@@ -107,143 +106,157 @@ export default function DashboardPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // Wajib selesaikan onboarding /setup jika profil stand belum lengkap
   if (!isStandLoading && !isStandProfileComplete(standProfile)) {
     return <Navigate to="/setup" replace />
   }
 
   return (
     <>
-      <div className="no-print min-h-dvh bg-[#F4F7FC] pb-28">
-        {/* Compact Glassmorphism Header */}
-        <header className="rucash-hero-gradient rounded-b-[30px] px-5 pt-5 pb-6 shadow-[0_8px_30px_rgba(59,130,246,0.08)]">
-          <div className="mx-auto max-w-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#3B82F6] shadow-xs backdrop-blur-md">
-                RuCash • Muslimahpreneur Day
+      <div className="no-print min-h-dvh bg-bg-app pb-28">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 pt-5">
+          {/* Stitch Minimalist Top Bar */}
+          <header className="flex items-center justify-between gap-2">
+            <div className="shadow-soft inline-flex min-w-0 items-center gap-2 rounded-full bg-surface py-1.5 pr-3 pl-1.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
+                <Store className="h-4 w-4" />
               </span>
-              <ConnectionStatusBadge compact />
+              <span className="truncate text-[12px] font-semibold text-text-main">
+                {standProfile.standName || 'RuCash Stand'}
+              </span>
+              <span
+                title="Sisa waktu sesi admin"
+                className="shrink-0 rounded-full bg-surface-tint px-2 py-0.5 text-[11px] font-semibold text-primary-dark tabular-nums"
+              >
+                {formatCompactCountdown(remainingMs)}
+              </span>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-[12px] font-medium text-[#526077]">
-                  {TAB_TITLES[activeTab]}
-                  {standProfile.className ? ` • ${standProfile.className}` : ''}
-                </p>
-                <h1 className="mt-0.5 text-[22px] leading-[1.3] font-semibold text-[#0F172A] sm:text-[24px]">
-                  {standProfile.standName || 'Dashboard RuCash'}
-                </h1>
-              </div>
+            <ConnectionStatusBadge compact />
+          </header>
 
-              <div className="flex items-center gap-1.5">
-                <div className="rucash-glass inline-flex items-center gap-1 rounded-full border border-white/80 px-2.5 py-1 text-[11px] font-medium text-[#0F172A]">
-                  <Database
-                    className={`h-3 w-3 ${
-                      isFirebaseConfigured ? 'text-[#22C55E]' : 'text-[#3B82F6]'
-                    }`}
-                  />
-                  <span>{isFirebaseConfigured ? 'Sync' : 'Lokal'}</span>
-                </div>
-
-                <div
-                  title="Sisa waktu sesi admin sebelum verifikasi ulang"
-                  className="rucash-glass inline-flex items-center gap-1 rounded-full border border-white/80 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] tabular-nums"
-                >
-                  <Clock className="h-3 w-3 text-[#3B82F6]" />
-                  <span>{formatCountdown(remainingMs)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Main Active Tab Content */}
-        <main className="mx-auto max-w-2xl space-y-5 px-4 pt-5 sm:px-5">
-          {activeTab === 'home' && (
-            <DashboardHomeTab
-              standProfile={standProfile}
-              transactions={transactions}
-              report={cashFlowReport}
-              onGoToProducts={() => handleSelectTab('products')}
-              onGoToReport={() => handleSelectTab('report')}
-            />
-          )}
-
-          {activeTab === 'products' && (
-            <MasterProductsTab
-              products={products}
-              standProfile={standProfile}
-              isLoading={isProductsLoading}
-            />
-          )}
-
-          {activeTab === 'report' && (
-            <CashFlowReportTab
-              standProfile={standProfile}
-              products={products}
-              transactions={transactions}
-              report={cashFlowReport}
-            />
-          )}
-
-          {activeTab === 'setup' && (
-            <div className="space-y-4">
-              <StandSetupTab
+          {/* Main Active Tab Content */}
+          <main className="flex flex-1 flex-col gap-4">
+            {activeTab === 'home' && (
+              <DashboardHomeTab
                 standProfile={standProfile}
-                isLoading={isStandLoading}
-                requireIdentity
+                transactions={transactions}
+                report={cashFlowReport}
+                onGoToProducts={() => handleSelectTab('products')}
+                onOpenHistory={() => setIsHistoryOpen(true)}
               />
+            )}
 
-              {/* Kontrol Keamanan Sesi */}
-              <section className="rucash-card flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
-                <span className="text-[12px] font-medium text-[#526077]">
-                  Kontrol Keamanan Sesi
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={lockDashboardNow}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF6FF] px-3.5 py-1.5 text-[11px] font-semibold text-[#3B82F6] transition hover:bg-[#DBEAFE]"
-                  >
-                    <Lock className="h-3 w-3" />
-                    <span>Kunci Dashboard</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetFullSession}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3.5 py-1.5 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-100"
-                  >
-                    <LogOut className="h-3 w-3" />
-                    <span>Reset Sesi</span>
-                  </button>
+            {activeTab === 'products' && (
+              <MasterProductsTab
+                products={products}
+                standProfile={standProfile}
+                soldQtyByProduct={soldQtyByProduct}
+                isLoading={isProductsLoading}
+              />
+            )}
+
+            {activeTab === 'report' && (
+              <CashFlowReportTab
+                standProfile={standProfile}
+                products={products}
+                transactions={transactions}
+                report={cashFlowReport}
+                onOpenHistory={() => setIsHistoryOpen(true)}
+              />
+            )}
+
+            {activeTab === 'setup' && (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1 pt-1">
+                  <h1 className="text-[28px] leading-[34px] font-extrabold tracking-tight text-text-main">
+                    Pengaturan Stand
+                  </h1>
+                  <p className="text-[12px] font-medium text-text-muted">
+                    Perbarui identitas stand, petugas, atau nominal modal awal
+                  </p>
                 </div>
-              </section>
-            </div>
-          )}
-        </main>
+
+                <StandSetupTab
+                  standProfile={standProfile}
+                  isLoading={isStandLoading}
+                  requireIdentity
+                />
+
+                {/* Keamanan & Sesi */}
+                <article className="rucash-card flex items-center justify-between gap-2 p-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-error-surface text-on-error-surface">
+                      <Lock className="h-4.5 w-4.5" />
+                    </span>
+                    <div className="flex flex-col">
+                      <span className="text-[14px] font-bold text-text-main">
+                        Kunci Akses Admin
+                      </span>
+                      <span className="text-[12px] font-medium text-text-muted">
+                        Akhiri sesi admin atau reset kunci
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={lockDashboardNow}
+                      className="rounded-full bg-error-surface px-3 py-1.5 text-[12px] font-semibold text-on-error-surface"
+                    >
+                      Kunci
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetFullSession}
+                      aria-label="Reset sesi penuh"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-bg-app text-text-muted hover:text-error"
+                    >
+                      <LogOut className="h-4 w-4" />
+                    </button>
+                  </div>
+                </article>
+
+                {/* Tentang Aplikasi */}
+                <article className="rucash-card flex items-center justify-between gap-2 p-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-tint text-primary-dark">
+                      <Info className="h-4.5 w-4.5" />
+                    </span>
+                    <div className="flex flex-col">
+                      <span className="text-[14px] font-bold text-text-main">
+                        Tentang Aplikasi
+                      </span>
+                      <span className="text-[11px] font-medium text-text-muted">
+                        © 2026 RuCash • Developed by Azzam Khalifatulhaq
+                      </span>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-bg-app px-2.5 py-1 text-[11px] font-semibold text-text-muted">
+                    v1.0
+                  </span>
+                </article>
+              </div>
+            )}
+          </main>
+        </div>
 
         {/* Fixed Bottom Navigation Bar + Elevated Center Kasir FAB */}
         <nav
           aria-label="Navigasi Utama Dashboard"
-          className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/95 shadow-[0_-8px_28px_rgba(15,23,42,0.06)] backdrop-blur-md"
+          className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-surface/95 shadow-float backdrop-blur-md"
         >
-          <div className="mx-auto grid max-w-2xl grid-cols-5 items-end px-2 pt-2">
+          <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-2">
             {/* 1. Home */}
             <button
               type="button"
               onClick={() => handleSelectTab('home')}
-              className={`flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-medium transition ${
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[11px] font-semibold transition ${
                 activeTab === 'home'
-                  ? 'text-[#3B82F6]'
-                  : 'text-[#64748B] hover:text-[#0F172A]'
+                  ? 'bg-dark-surface text-on-dark-surface'
+                  : 'text-text-muted hover:text-text-main'
               }`}
             >
-              <Home
-                className={`h-5 w-5 ${
-                  activeTab === 'home' ? 'stroke-[2.4]' : 'stroke-[1.9]'
-                }`}
-              />
+              <Home className="h-4.5 w-4.5" />
               <span>Home</span>
             </button>
 
@@ -251,31 +264,27 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => handleSelectTab('products')}
-              className={`flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-medium transition ${
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[11px] font-semibold transition ${
                 activeTab === 'products'
-                  ? 'text-[#3B82F6]'
-                  : 'text-[#64748B] hover:text-[#0F172A]'
+                  ? 'bg-dark-surface text-on-dark-surface'
+                  : 'text-text-muted hover:text-text-main'
               }`}
             >
-              <Package
-                className={`h-5 w-5 ${
-                  activeTab === 'products' ? 'stroke-[2.4]' : 'stroke-[1.9]'
-                }`}
-              />
+              <Package className="h-4.5 w-4.5" />
               <span>Produk</span>
             </button>
 
             {/* 3. Elevated Center FAB: Kasir */}
-            <div className="flex flex-col items-center justify-end pb-1">
+            <div className="flex flex-col items-center justify-end pb-0.5">
               <button
                 type="button"
                 onClick={() => navigate('/kasir')}
                 aria-label="Buka Mesin Kasir"
-                className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white shadow-[0_10px_24px_rgba(59,130,246,0.42)] ring-4 ring-[#F4F7FC] transition hover:bg-[#2563EB] active:scale-95"
+                className="shadow-float -mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-on-primary ring-4 ring-bg-app transition hover:bg-primary-light active:scale-95"
               >
-                <ShoppingBag className="h-6 w-6" />
+                <ShoppingBag className="h-6 w-6 stroke-[2.2]" />
               </button>
-              <span className="mt-1 text-[11px] font-semibold text-[#3B82F6]">
+              <span className="mt-1 text-[11px] font-bold text-primary-dark">
                 Kasir
               </span>
             </div>
@@ -284,17 +293,13 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => handleSelectTab('report')}
-              className={`flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-medium transition ${
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[11px] font-semibold transition ${
                 activeTab === 'report'
-                  ? 'text-[#3B82F6]'
-                  : 'text-[#64748B] hover:text-[#0F172A]'
+                  ? 'bg-dark-surface text-on-dark-surface'
+                  : 'text-text-muted hover:text-text-main'
               }`}
             >
-              <FileBarChart2
-                className={`h-5 w-5 ${
-                  activeTab === 'report' ? 'stroke-[2.4]' : 'stroke-[1.9]'
-                }`}
-              />
+              <BarChart3 className="h-4.5 w-4.5" />
               <span>Laporan</span>
             </button>
 
@@ -302,21 +307,28 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => handleSelectTab('setup')}
-              className={`flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-medium transition ${
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[11px] font-semibold transition ${
                 activeTab === 'setup'
-                  ? 'text-[#3B82F6]'
-                  : 'text-[#64748B] hover:text-[#0F172A]'
+                  ? 'bg-dark-surface text-on-dark-surface'
+                  : 'text-text-muted hover:text-text-main'
               }`}
             >
-              <SlidersHorizontal
-                className={`h-5 w-5 ${
-                  activeTab === 'setup' ? 'stroke-[2.4]' : 'stroke-[1.9]'
-                }`}
-              />
+              <SlidersHorizontal className="h-4.5 w-4.5" />
               <span>Setup</span>
             </button>
           </div>
         </nav>
+
+        {/* Shared Riwayat Mutasi Modal (Edit, Void, Hapus) */}
+        {isHistoryOpen && (
+          <TransactionHistoryModal
+            transactions={transactions}
+            products={products}
+            standName={standProfile.standName}
+            backLabel="← Dashboard"
+            onClose={() => setIsHistoryOpen(false)}
+          />
+        )}
       </div>
 
       {/* Dokumen Cetak Resmi A4 (hanya tampil saat @media print) */}

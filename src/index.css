@@ -1,38 +1,59 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
-  --color-app-bg: #F4F7FC;
-  --color-brand: #3B82F6;
-  --color-ink: #0F172A;
-  --color-ink-muted: #526077;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* RuCash — Fresh Lime & Sage Minimalist (Stitch Design System) */
+  --color-primary: #A6F46E;
+  --color-on-primary: #18181B;
+  --color-primary-light: #C4F89B;
+  --color-primary-dark: #3C7A14;
+  --color-dark-surface: #1E1F23;
+  --color-on-dark-surface: #FFFFFF;
+  --color-bg-app: #F4F7F2;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #18181B;
+  --color-surface-tint: #E8F1E2;
+  --color-surface-lavender: #F3EFFA;
+  --color-surface-aqua: #E7F4F6;
+  --color-text-main: #18181B;
+  --color-text-muted: #5E646E;
+  --color-text-inverse: #FFFFFF;
+  --color-outline: #D4DCD0;
+  --color-outline-variant: #E5EBE2;
+  --color-success: #16A34A;
+  --color-on-success: #18181B;
+  --color-success-surface: #DCFCE7;
+  --color-on-success-surface: #14532D;
+  --color-error: #DC2626;
+  --color-on-error: #FFFFFF;
+  --color-error-surface: #FEE2E2;
+  --color-on-error-surface: #7F1D1D;
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #F4F7FC;
-    color: #0F172A;
+    background-color: #F4F7F2;
+    color: #18181B;
     margin: 0;
     min-height: 100dvh;
   }
 }
 
-.rucash-hero-gradient {
-  background: linear-gradient(135deg, #E0E7FF 0%, #93C5FD 48%, #FFFFFF 100%);
+.shadow-soft {
+  box-shadow: 0 4px 20px rgba(24, 24, 27, 0.04);
+}
+
+.shadow-float {
+  box-shadow: 0 12px 28px rgba(24, 24, 27, 0.14);
 }
 
 .rucash-card {
   background: #FFFFFF;
   border-radius: 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-}
-
-.rucash-glass {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 4px 20px rgba(24, 24, 27, 0.04);
 }
 
 .pb-safe {

@@ -80,12 +80,13 @@ Menggunakan **Fixed Bottom Navigation Bar** (`pb-safe`) dengan 4 menu tab + 1 to
 1. **Header Minimalis:**
    - Kiri: Tombol kecil `← Dashboard` *(jika keranjang berisi item, tampilkan konfirmasi pengosongan keranjang; jika waktu > 5 menit, arahkan ke verifikasi password)*.
    - Kanan: Tombol ikon **Riwayat Transaksi** + indikator status sinkronisasi (`Online` / `Offline`).
-2. **Katalog Produk:**
-   - Grid 2 kolom responsif menampilkan nama produk, harga jual, dan badge sisa stok (`Stok Awal - Terjual`). Produk dengan sisa stok `0` otomatis nonaktif (*Habis*).
+2. **Katalog Produk (dengan Stepper Langsung):**
+   - Grid 2 kolom responsif menampilkan nama produk, harga jual, badge sisa stok (`Stok Awal - Terjual`), serta tombol `＋ Tambah` yang berubah menjadi stepper `− [qty] ＋` langsung di kartu produk depan (dengan validasi ketat tidak melebihi sisa stok). Produk dengan sisa stok `0` otomatis nonaktif (*Habis*).
 3. **Keranjang & Kalkulator Pembayaran Tunai (100% Cash):**
    - Floating Cart Bar di bawah layar menampilkan jumlah item dan total harga.
    - Tap **"Bayar"** membuka Bottom Sheet pembayaran dengan tombol pecahan cepat (`Uang Pas`, `Rp 5.000`, `Rp 10.000`, `Rp 20.000`, `Rp 50.000`, `Rp 100.000`) serta input nominal manual.
    - Menampilkan **Uang Kembalian** dalam ukuran besar (`tabular-nums`).
    - Klik **"Selesaikan Transaksi"** menyimpan data ke Firestore dan memperbarui sisa stok.
-4. **Modal Riwayat & Void Transaksi:**
-   - Menampilkan daftar transaksi hari ini dan tombol **Batalkan (Void)** per transaksi untuk mengembalikan stok produk dan mengecualikannya dari laporan jika kasir salah input.
+4. **Modal Riwayat Mutasi, Edit, Void & Hapus Transaksi (Bisa diakses dari `/kasir` & `/dashboard`):**
+   - Menampilkan daftar transaksi dengan filter (`Semua`, `Selesai`, `Dibatalkan`).
+   - Mendukung **Edit Transaksi** (ubah `qty` item `−`/`＋`, hapus item dalam nota, atau ubah nominal uang diterima; otomatis hitung ulang `totalAmount`, `changeAmount`, dan validasi stok), **Batalkan (Void)**, serta **Hapus Permanen** (dengan konfirmasi singkat untuk mengembalikan stok dan membersihkan kesalahan input).

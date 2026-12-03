@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  Store,
+} from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 import {
   getStandProfileOnce,
@@ -43,42 +50,68 @@ export default function PasswordLockScreen() {
   }
 
   return (
-    <div className="rucash-hero-gradient flex min-h-dvh flex-col justify-between px-5 py-6">
-      <header className="mx-auto flex w-full max-w-md items-center justify-between">
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-1.5 text-[12px] font-semibold text-[#0F172A] shadow-sm backdrop-blur-md">
-          <Sparkles className="h-3.5 w-3.5 text-[#3B82F6]" />
-          <span>RuCash POS</span>
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between gap-6 overflow-hidden bg-bg-app px-5 py-8">
+      {/* Organic Geometric Visuals (Fresh Lime & Sage Palette) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -top-16 -left-14 h-56 w-56 rounded-full bg-surface-tint" />
+        <div className="absolute top-12 -right-12 h-40 w-40 rounded-full bg-surface-lavender" />
+        <div className="absolute top-28 left-8 h-20 w-20 rounded-full border-4 border-primary/40" />
+        <div className="absolute top-20 right-12 h-4 w-4 rounded-full bg-primary" />
+        <div className="absolute top-1/2 -right-16 h-48 w-48 rounded-full bg-surface-aqua" />
+        <div className="absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-primary/20" />
+        <div className="absolute right-6 bottom-14 h-14 w-14 rotate-12 rounded-[24px] border-2 border-outline" />
+      </div>
+
+      {/* Top Status & Brand Header */}
+      <header className="relative z-10 flex flex-col items-center gap-4 text-center">
+        <div className="flex w-full justify-end">
+          <ConnectionStatusBadge compact />
         </div>
-        <ConnectionStatusBadge />
+
+        <div className="mt-1 flex h-20 w-20 items-center justify-center rounded-full bg-primary/35 p-2.5">
+          <div className="shadow-soft flex h-full w-full items-center justify-center rounded-full bg-primary text-on-primary">
+            <Store className="h-8 w-8 stroke-[2.2]" />
+          </div>
+        </div>
+
+        <div className="flex flex-col items-center gap-1">
+          <h1 className="text-[28px] leading-[34px] font-extrabold tracking-tight text-text-main">
+            RuCash
+          </h1>
+          <p className="text-[14px] font-medium text-text-muted">
+            Muslimahpreneur Day • Banat Takwin Huffazh
+          </p>
+        </div>
       </header>
 
-      <main className="mx-auto my-auto w-full max-w-md py-8">
-        <div className="rucash-card border border-white/80 p-7 sm:p-8">
-          <div className="mb-6 flex flex-col items-center text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#3B82F6] shadow-inner">
-              <LockKeyhole className="h-7 w-7" />
-            </div>
-            <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-3 py-1 text-[11px] font-medium text-[#3B82F6]">
-              Muslimahpreneur Day • BERKAH
+      {/* Password Card */}
+      <main className="relative z-10 flex flex-1 flex-col justify-center">
+        <article className="shadow-soft flex flex-col gap-6 rounded-[24px] bg-surface p-6">
+          <div className="flex flex-col items-center gap-1 text-center">
+            <span className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-surface-tint px-3 py-1 text-[12px] font-semibold text-primary-dark">
+              <Lock className="h-3.5 w-3.5" />
+              <span>Tema: BERKAH</span>
             </span>
-            <h1 className="text-[24px] leading-[1.3] font-semibold text-[#0F172A]">
-              Masuk ke Stand RuCash
-            </h1>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[#526077]">
-              Masukkan password stand untuk membuka Pusat Kontrol Dashboard dan
-              mengaktifkan Mesin Kasir.
+            <h2 className="text-[22px] leading-[28px] font-bold text-text-main">
+              Akses Terkunci
+            </h2>
+            <p className="text-[14px] font-medium text-text-muted">
+              Masukkan password stand untuk memulai
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="stand-password"
-                className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
+                className="text-center text-[12px] font-semibold text-text-muted"
               >
-                Password Stand
+                Password / PIN Stand
               </label>
-              <div className="relative">
+              <div className="relative flex items-center">
                 <input
                   id="stand-password"
                   type={showPassword ? 'text' : 'password'}
@@ -87,10 +120,10 @@ export default function PasswordLockScreen() {
                     setPassword(e.target.value)
                     if (error) setError('')
                   }}
-                  placeholder="Masukkan password stand..."
+                  placeholder="••••••••"
                   autoComplete="current-password"
                   autoFocus
-                  className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3.5 pr-12 text-[14px] text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
+                  className="w-full rounded-[16px] border border-outline-variant bg-bg-app px-11 py-3.5 text-center text-[18px] font-bold tracking-widest text-text-main placeholder:text-text-muted/50 transition focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
                 />
                 <button
                   type="button"
@@ -100,41 +133,57 @@ export default function PasswordLockScreen() {
                       ? 'Sembunyikan password'
                       : 'Tampilkan password'
                   }
-                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                  className="absolute right-2.5 flex h-9 w-9 items-center justify-center rounded-full text-text-muted transition hover:text-text-main"
                 >
                   {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
+                    <EyeOff className="h-5 w-5" />
                   ) : (
-                    <Eye className="h-4 w-4" />
+                    <Eye className="h-5 w-5" />
                   )}
                 </button>
               </div>
-              {error && (
-                <p
-                  role="alert"
-                  className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-600"
-                >
-                  {error}
-                </p>
-              )}
             </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="flex items-center justify-center gap-2 rounded-[16px] bg-error-surface px-4 py-2.5 text-[12px] font-semibold text-on-error-surface"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={!password || isCheckingProfile}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-5 py-3.5 text-[14px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+              className="shadow-soft inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 text-[14px] font-semibold text-on-primary transition hover:bg-primary-light active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <ShieldCheck className="h-4 w-4" />
               <span>
-                {isCheckingProfile ? 'Memeriksa Data Stand...' : 'Buka Aplikasi'}
+                {isCheckingProfile
+                  ? 'Memeriksa Data Stand...'
+                  : 'Masuk ke Dashboard'}
               </span>
+              <ArrowRight className="h-4 w-4" />
             </button>
           </form>
-        </div>
+
+          <div className="flex items-center justify-center border-t border-outline-variant pt-3">
+            <span className="text-[12px] font-semibold text-primary-dark">
+              Mode Offline PWA Siap • Sinkron Otomatis
+            </span>
+          </div>
+        </article>
       </main>
 
-      <footer className="mx-auto w-full max-w-md text-center text-[11px] text-[#526077]">
-        SMP &amp; SMA Banat Takwin Huffazh • Mode Offline-First PWA
+      {/* Footer */}
+      <footer className="relative z-10 flex flex-col gap-1 text-center">
+        <p className="text-[12px] font-medium text-text-muted">
+          Data tersimpan aman di perangkat lokal
+        </p>
+        <p className="text-[12px] font-semibold text-text-muted">
+          © 2026 RuCash • Developed by Azzam Khalifatulhaq
+        </p>
       </footer>
     </div>
   )

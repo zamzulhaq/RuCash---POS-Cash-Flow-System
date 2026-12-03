@@ -1,13 +1,5 @@
 import { useState } from 'react'
-import {
-  Banknote,
-  CheckCircle2,
-  Minus,
-  Plus,
-  ShoppingCart,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import {
   formatNumber,
   formatRupiah,
@@ -29,6 +21,7 @@ export default function PaymentBottomSheet({
 }) {
   const [cashReceived, setCashReceived] = useState(0)
 
+  const totalQty = cartItems.reduce((sum, item) => sum + item.qty, 0)
   const changeAmount = cashReceived - totalAmount
   const isCashSufficient = totalAmount > 0 && cashReceived >= totalAmount
 
@@ -46,152 +39,140 @@ export default function PaymentBottomSheet({
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-sheet-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/50 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-text-main/40 backdrop-blur-[2px] sm:items-center sm:p-4"
     >
-      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[32px] bg-white shadow-2xl sm:rounded-[28px]">
+      <div className="shadow-float flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-[28px] bg-surface sm:rounded-[28px]">
         {/* Drag Handle & Header */}
-        <div className="shrink-0 px-6 pt-3 pb-4">
-          <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#3B82F6]">
-                <Banknote className="h-5 w-5" />
-              </div>
-              <div>
-                <h2
-                  id="payment-sheet-title"
-                  className="text-[17px] font-semibold text-[#0F172A]"
-                >
-                  Pembayaran Tunai
-                </h2>
-                <p className="text-[12px] text-[#526077]">
-                  100% Cash • Hitung kembalian otomatis
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              aria-label="Tutup pembayaran"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[#526077] transition hover:bg-slate-200 hover:text-[#0F172A]"
+        <div className="shrink-0 px-6 pt-3 pb-3">
+          <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-outline-variant sm:hidden" />
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="payment-sheet-title"
+              className="text-[18px] font-bold text-text-main"
             >
-              <X className="h-4 w-4" />
-            </button>
+              Pembayaran Tunai
+            </h2>
+
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-surface-tint px-3 py-1 text-[12px] font-semibold text-primary-dark tabular-nums">
+                {totalQty} Item
+              </span>
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                aria-label="Tutup pembayaran"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-bg-app text-text-muted transition hover:text-text-main"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Scrollable Body */}
         <form
           onSubmit={handleSubmit}
-          className="flex-1 space-y-5 overflow-y-auto px-6 pb-6"
+          className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6"
         >
           {/* Daftar Item Keranjang */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-[#526077] uppercase">
-                <ShoppingCart className="h-3.5 w-3.5 text-[#3B82F6]" />
-                <span>Daftar Belanja ({cartItems.length} item)</span>
-              </span>
-              <span className="text-[14px] font-bold text-[#0F172A] tabular-nums">
-                Total: {formatRupiah(totalAmount)}
-              </span>
-            </div>
-
-            <div className="max-h-48 space-y-2 overflow-y-auto rounded-2xl bg-[#F4F7FC] p-3">
-              {cartItems.map((item) => {
-                const canIncrement = item.qty < item.availableStock
-                return (
-                  <div
-                    key={item.productId}
-                    className="flex items-center justify-between gap-2 rounded-2xl bg-white px-3.5 py-2.5 shadow-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-semibold text-[#0F172A]">
-                        {item.productName}
-                      </p>
-                      <p className="text-[11px] text-[#526077] tabular-nums">
-                        {formatRupiah(item.sellPrice)} × {item.qty} ={' '}
-                        <strong className="text-[#3B82F6]">
-                          {formatRupiah(item.subtotal)}
-                        </strong>
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onDecrementItem(item.productId)}
-                        aria-label={`Kurangi ${item.productName}`}
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F4F7FC] text-[#0F172A] transition hover:bg-slate-200"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-
-                      <span className="w-6 text-center text-[13px] font-bold text-[#0F172A] tabular-nums">
-                        {item.qty}
-                      </span>
-
-                      <button
-                        type="button"
-                        disabled={!canIncrement}
-                        onClick={() => onIncrementItem(item.productId)}
-                        aria-label={`Tambah ${item.productName}`}
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFF6FF] text-[#3B82F6] transition hover:bg-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => onRemoveItem(item.productId)}
-                        aria-label={`Hapus ${item.productName}`}
-                        className="ml-1 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+          <div className="flex max-h-48 flex-col divide-y divide-outline-variant overflow-y-auto">
+            {cartItems.map((item) => {
+              const canIncrement = item.qty < item.availableStock
+              return (
+                <div
+                  key={item.productId}
+                  className="flex items-center justify-between gap-2 py-2.5"
+                >
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[15px] font-bold text-text-main">
+                      {item.productName}
+                    </span>
+                    <span className="text-[12px] font-medium text-text-muted tabular-nums">
+                      {formatRupiah(item.sellPrice)} × {item.qty}
+                    </span>
                   </div>
-                )
-              })}
-            </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onDecrementItem(item.productId)}
+                      aria-label={`Kurangi ${item.productName}`}
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-bg-app text-[15px] font-bold text-text-main transition hover:bg-outline-variant"
+                    >
+                      −
+                    </button>
+                    <span className="w-6 text-center text-[14px] font-bold text-text-main tabular-nums">
+                      {item.qty}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!canIncrement}
+                      onClick={() => onIncrementItem(item.productId)}
+                      aria-label={`Tambah ${item.productName}`}
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[15px] font-bold text-on-primary transition hover:bg-primary-light disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      ＋
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveItem(item.productId)}
+                      aria-label={`Hapus ${item.productName}`}
+                      className="ml-1 flex h-7 w-7 items-center justify-center rounded-full bg-error-surface text-on-error-surface transition hover:opacity-85"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
           </div>
 
-          {/* Input Uang Diterima */}
-          <div>
+          {/* Total Tagihan */}
+          <div className="flex items-center justify-between rounded-[24px] bg-bg-app p-4">
+            <span className="text-[15px] font-bold text-text-muted">
+              Total Tagihan
+            </span>
+            <span className="text-[22px] font-bold text-text-main tabular-nums">
+              {formatRupiah(totalAmount)}
+            </span>
+          </div>
+
+          {/* Input Tunai Diterima + Quick Cash */}
+          <div className="flex flex-col gap-2.5">
             <label
               htmlFor="cash-received-input"
-              className="mb-1.5 block text-[13px] font-semibold text-[#0F172A]"
+              className="flex flex-col gap-1"
             >
-              Uang Diterima dari Pembeli
-            </label>
-            <div className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[15px] font-bold text-[#526077]">
-                Rp
+              <span className="text-[12px] font-semibold text-text-muted">
+                Uang Tunai Diterima
               </span>
-              <input
-                id="cash-received-input"
-                type="text"
-                inputMode="numeric"
-                value={cashReceived > 0 ? formatNumber(cashReceived) : ''}
-                onChange={(e) =>
-                  setCashReceived(parseNumericInput(e.target.value))
-                }
-                placeholder="0"
-                className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] py-3.5 pr-4 pl-12 text-[20px] font-bold text-[#0F172A] tabular-nums placeholder:font-normal placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
-              />
-            </div>
+              <div className="relative flex items-center">
+                <span className="pointer-events-none absolute left-3.5 text-[15px] font-bold text-text-muted">
+                  Rp
+                </span>
+                <input
+                  id="cash-received-input"
+                  type="text"
+                  inputMode="numeric"
+                  value={cashReceived > 0 ? formatNumber(cashReceived) : ''}
+                  onChange={(e) =>
+                    setCashReceived(parseNumericInput(e.target.value))
+                  }
+                  placeholder="0"
+                  className="w-full rounded-[16px] border border-outline-variant bg-bg-app py-2.5 pr-4 pl-11 text-[22px] font-bold text-text-main tabular-nums placeholder:font-normal placeholder:text-text-muted/50 transition focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
+                />
+              </div>
+            </label>
 
-            {/* Quick Cash Buttons */}
-            <div className="mt-3 grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => setCashReceived(totalAmount)}
-                className={`rounded-full border px-3 py-2 text-[12px] font-semibold transition ${
+                className={`rounded-full py-2 text-[12px] font-semibold transition ${
                   cashReceived === totalAmount && totalAmount > 0
-                    ? 'border-[#3B82F6] bg-[#3B82F6] text-white shadow-xs'
-                    : 'border-[#3B82F6]/30 bg-[#EFF6FF] text-[#3B82F6] hover:bg-[#DBEAFE]'
+                    ? 'bg-dark-surface text-on-dark-surface'
+                    : 'bg-bg-app text-primary-dark hover:bg-surface-tint'
                 }`}
               >
                 Uang Pas
@@ -204,10 +185,10 @@ export default function PaymentBottomSheet({
                     key={amount}
                     type="button"
                     onClick={() => setCashReceived(amount)}
-                    className={`rounded-full border px-3 py-2 text-[12px] font-semibold tabular-nums transition ${
+                    className={`rounded-full py-2 text-[12px] font-semibold tabular-nums transition ${
                       isSelected
-                        ? 'border-[#0F172A] bg-[#0F172A] text-white'
-                        : 'border-slate-200 bg-white text-[#0F172A] hover:border-[#3B82F6]/40 hover:bg-[#F4F7FC]'
+                        ? 'bg-dark-surface text-on-dark-surface'
+                        : 'bg-bg-app text-text-main hover:bg-surface-tint'
                     }`}
                   >
                     {formatRupiah(amount)}
@@ -217,32 +198,32 @@ export default function PaymentBottomSheet({
             </div>
           </div>
 
-          {/* Highlight Uang Kembalian */}
+          {/* Highlight Hijau Uang Kembalian */}
           <div
-            className={`rounded-2xl border p-4 text-center transition ${
+            className={`flex flex-col items-center justify-center rounded-[24px] p-4 text-center transition ${
               isCashSufficient
-                ? 'border-[#065F46]/15 bg-[#ECFDF5] text-[#065F46]'
-                : 'border-amber-200 bg-amber-50 text-amber-800'
+                ? 'bg-success-surface text-on-success-surface'
+                : 'bg-error-surface text-on-error-surface'
             }`}
           >
-            <p className="text-[12px] font-semibold tracking-wide uppercase">
+            <span className="text-[12px] font-semibold tracking-wide uppercase">
               {isCashSufficient
                 ? 'Uang Kembalian'
                 : cashReceived === 0
-                  ? 'Masukkan Nominal Uang Tunai'
-                  : 'Uang Tunai Kurang'}
-            </p>
-            <p className="mt-1 text-[30px] leading-tight font-extrabold tabular-nums">
+                  ? 'Masukkan Nominal Tunai'
+                  : 'Kurang Bayar'}
+            </span>
+            <span className="mt-1 text-[30px] leading-tight font-extrabold tabular-nums">
               {isCashSufficient
                 ? formatRupiah(changeAmount)
                 : formatRupiah(Math.max(0, totalAmount - cashReceived))}
-            </p>
+            </span>
           </div>
 
           {errorMessage && (
             <p
               role="alert"
-              className="rounded-2xl bg-rose-50 px-4 py-2.5 text-[12px] font-medium text-rose-600"
+              className="rounded-[16px] bg-error-surface px-4 py-2.5 text-[12px] font-semibold text-on-error-surface"
             >
               {errorMessage}
             </p>
@@ -252,12 +233,9 @@ export default function PaymentBottomSheet({
           <button
             type="submit"
             disabled={!isCashSufficient || isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-6 py-4 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgba(59,130,246,0.32)] transition hover:bg-[#2563EB] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+            className="shadow-soft w-full rounded-full bg-primary py-3.5 text-[14px] font-semibold text-on-primary transition hover:bg-primary-light active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <CheckCircle2 className="h-5 w-5" />
-            <span>
-              {isSubmitting ? 'Menyimpan Transaksi...' : 'Selesaikan Transaksi'}
-            </span>
+            {isSubmitting ? 'Menyimpan Transaksi...' : 'Selesaikan Transaksi'}
           </button>
         </form>
       </div>

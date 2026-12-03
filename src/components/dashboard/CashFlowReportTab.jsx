@@ -2,20 +2,11 @@ import { useState } from 'react'
 import {
   AlertTriangle,
   ArchiveRestore,
-  ArrowDownLeft,
-  ArrowUpRight,
   CheckCircle2,
-  ClipboardList,
-  Coins,
+  ChevronRight,
   Download,
-  FileText,
-  Handshake,
-  Info,
-  PackageOpen,
   Printer,
-  Save,
-  Store,
-  TrendingUp,
+  ReceiptText,
 } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import { downloadBackupJson } from '../../lib/cashflow'
@@ -32,6 +23,7 @@ export default function CashFlowReportTab({
   products,
   transactions,
   report,
+  onOpenHistory,
 }) {
   const { touchAdminSession } = useAuth()
   const { salesRows, salesTotals, cashFlow, summary, unsoldByOwner } = report
@@ -45,8 +37,7 @@ export default function CashFlowReportTab({
   const [pdfMessage, setPdfMessage] = useState('')
   const [pdfError, setPdfError] = useState('')
 
-  // Double confirmation state untuk Arsipkan & Reset Acara Baru
-  const [resetStep, setResetStep] = useState(0) // 0: closed, 1: step 1, 2: step 2
+  const [resetStep, setResetStep] = useState(0)
   const [resetConfirmText, setResetConfirmText] = useState('')
   const [isResetting, setIsResetting] = useState(false)
   const [dataActionMessage, setDataActionMessage] = useState('')
@@ -78,7 +69,7 @@ export default function CashFlowReportTab({
     try {
       await saveStandEvaluation(evalForm)
       setEvalDraft(null)
-      setEvalMessage('Evaluasi akhir acara berhasil disimpan ke Firestore.')
+      setEvalMessage('Evaluasi akhir acara berhasil disimpan.')
     } catch (error) {
       setEvalError(
         error?.message || 'Gagal menyimpan evaluasi. Silakan coba lagi.',
@@ -138,14 +129,13 @@ export default function CashFlowReportTab({
     setDataActionMessage('')
 
     try {
-      // Unduh arsip JSON otomatis sebelum menghapus data
       downloadBackupJson({ standProfile, products, transactions })
       await resetEventData()
       setEvalDraft(null)
       setResetStep(0)
       setResetConfirmText('')
       setDataActionMessage(
-        'Arsip JSON berhasil diunduh dan data acara berhasil direset untuk acara baru.',
+        'Arsip JSON diunduh & data acara berhasil direset untuk acara baru.',
       )
     } catch (error) {
       setDataActionError(
@@ -157,451 +147,266 @@ export default function CashFlowReportTab({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Banner Aksi Unduh & Cetak PDF */}
-      <div className="rucash-card space-y-3 border border-[#3B82F6]/15 bg-gradient-to-r from-[#EFF6FF] to-white p-5">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#3B82F6] shadow-xs">
-              Template Resmi Panitia • A4 Offline-Ready
-            </span>
-            <h2 className="mt-1.5 text-[16px] font-semibold text-[#0F172A]">
-              Laporan Cash Flow Market Day
-            </h2>
-            <p className="text-[12px] text-[#526077]">
-              Terisi otomatis ke template kop resmi SMP &amp; SMA Takwin
-              Huffazh.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={isGeneratingPdf}
-              onClick={handleDownloadFilledPdf}
-              className="inline-flex flex-1 shrink-0 items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-5 py-3 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60 sm:flex-none"
-            >
-              <Download className="h-4 w-4" />
-              <span>
-                {isGeneratingPdf
-                  ? 'Membuat PDF...'
-                  : 'Unduh PDF Resmi (Terisi)'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handlePrintPdf}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-3 text-[13px] font-semibold text-[#0F172A] transition hover:bg-[#F4F7FC]"
-            >
-              <Printer className="h-4 w-4 text-[#526077]" />
-              <span>Cetak</span>
-            </button>
-          </div>
-        </div>
-
-        {pdfMessage && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-2xl bg-[#F0FDF4] px-3.5 py-2 text-[12px] font-medium text-[#15803D]"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22C55E]" />
-            <span>{pdfMessage}</span>
-          </div>
-        )}
-
-        {pdfError && (
-          <div
-            role="alert"
-            className="rounded-2xl bg-rose-50 px-3.5 py-2 text-[12px] font-medium text-rose-600"
-          >
-            {pdfError}
-          </div>
-        )}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1 pt-1">
+        <h1 className="text-[28px] leading-[34px] font-extrabold tracking-tight text-text-main">
+          Laporan &amp; Cash Flow
+        </h1>
+        <p className="text-[12px] font-medium text-text-muted">
+          Rekapitulasi penjualan, barang sisa, dan cetak PDF resmi
+        </p>
       </div>
 
-      {/* Ringkasan 4 Angka Kunci */}
-      <section aria-label="Ringkasan Keuangan" className="grid grid-cols-2 gap-3">
-        <div className="rucash-card p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-[#526077]">
-              Total Pemasukan
+      {/* Shortcut ke Riwayat Mutasi Transaksi */}
+      <button
+        type="button"
+        onClick={() => {
+          touchAdminSession(true)
+          if (onOpenHistory) onOpenHistory()
+        }}
+        className="rucash-card flex w-full items-center justify-between px-4 py-3 text-left transition hover:bg-surface-tint"
+      >
+        <span className="inline-flex items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-tint text-primary-dark">
+            <ReceiptText className="h-4.5 w-4.5" />
+          </span>
+          <span className="flex flex-col">
+            <span className="text-[15px] font-bold text-text-main">
+              Riwayat Transaksi
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] text-[#3B82F6]">
-              <ArrowDownLeft className="h-4 w-4" />
+            <span className="text-[12px] font-medium text-text-muted">
+              Lihat, edit, void, atau hapus transaksi
             </span>
-          </div>
-          <p className="mt-2 text-[19px] font-bold text-[#0F172A] tabular-nums sm:text-[22px]">
+          </span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-text-muted" />
+      </button>
+
+      {/* Section 1: Ringkasan 4 Angka Akhir (Bento Grid 2x2) */}
+      <div className="grid grid-cols-2 items-stretch gap-2.5">
+        <article className="rucash-card flex flex-col gap-1 p-4">
+          <span className="text-[12px] font-semibold text-text-muted">
+            Total Pemasukan
+          </span>
+          <span className="text-[18px] font-bold text-text-main tabular-nums">
             {formatRupiah(summary.totalPemasukan)}
-          </p>
-          <p className="mt-0.5 text-[11px] text-[#526077]">
-            {report.completedTransactionCount} transaksi selesai
-          </p>
-        </div>
+          </span>
+        </article>
 
-        <div className="rucash-card p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-[#526077]">
-              Total Pengeluaran
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-50 text-orange-600">
-              <ArrowUpRight className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-[19px] font-bold text-[#0F172A] tabular-nums sm:text-[22px]">
+        <article className="rucash-card flex flex-col gap-1 p-4">
+          <span className="text-[12px] font-semibold text-text-muted">
+            Total Pengeluaran
+          </span>
+          <span className="text-[18px] font-bold text-text-main tabular-nums">
             {formatRupiah(summary.totalPengeluaran)}
-          </p>
-          <p className="mt-0.5 text-[11px] text-[#526077]">
-            Modal + Setoran Titipan
-          </p>
-        </div>
+          </span>
+        </article>
 
-        <div className="rucash-card p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-[#526077]">
-              Keuntungan Bersih
-            </span>
-            <span
-              className={`flex h-8 w-8 items-center justify-center rounded-full ${
-                summary.keuntunganBersih >= 0
-                  ? 'bg-[#F0FDF4] text-[#22C55E]'
-                  : 'bg-rose-50 text-rose-600'
-              }`}
-            >
-              <TrendingUp className="h-4 w-4" />
-            </span>
-          </div>
-          <p
-            className={`mt-2 text-[19px] font-bold tabular-nums sm:text-[22px] ${
-              summary.keuntunganBersih >= 0
-                ? 'text-[#15803D]'
-                : 'text-rose-600'
-            }`}
-          >
+        <article
+          className={`shadow-soft flex flex-col gap-1 rounded-[24px] p-4 ${
+            summary.keuntunganBersih >= 0
+              ? 'bg-success-surface text-on-success-surface'
+              : 'bg-error-surface text-on-error-surface'
+          }`}
+        >
+          <span className="text-[12px] font-semibold opacity-85">
+            Keuntungan Bersih
+          </span>
+          <span className="text-[18px] font-bold tabular-nums">
             {formatRupiah(summary.keuntunganBersih)}
-          </p>
-          <p className="mt-0.5 text-[11px] text-[#526077]">
-            Tanpa modal kembalian awal
-          </p>
-        </div>
+          </span>
+        </article>
 
-        <div className="rucash-card p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-[#526077]">
-              Saldo Akhir Kas
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF5FF] text-[#A855F7]">
-              <Coins className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-[19px] font-bold text-[#0F172A] tabular-nums sm:text-[22px]">
+        <article className="shadow-soft flex flex-col gap-1 rounded-[24px] bg-primary p-4 text-on-primary">
+          <span className="text-[12px] font-semibold text-on-primary/80">
+            Saldo Akhir Kas
+          </span>
+          <span className="text-[18px] font-bold tabular-nums">
             {formatRupiah(summary.saldoAkhirKas)}
-          </p>
-          <p className="mt-0.5 text-[11px] leading-snug text-[#526077]">
-            Cocokkan uang fisik laci (termasuk receh awal{' '}
-            {formatRupiah(cashFlow.modalKembalianAwal)})
-          </p>
-        </div>
-      </section>
+          </span>
+          <span className="text-[10px] font-medium text-on-primary/75 tabular-nums">
+            Receh awal {formatRupiah(cashFlow.modalKembalianAwal)}
+          </span>
+        </article>
+      </div>
 
-      {/* Preview Tabel Rekapitulasi Penjualan */}
-      <section className="rucash-card overflow-hidden p-5">
-        <div className="mb-3 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#3B82F6]">
-            <FileText className="h-4.5 w-4.5" />
-          </div>
-          <div>
-            <h3 className="text-[15px] font-semibold text-[#0F172A]">
-              Rekapitulasi Penjualan per Produk
-            </h3>
-            <p className="text-[12px] text-[#526077]">
-              Geser ke samping untuk melihat seluruh kolom di layar HP.
-            </p>
-          </div>
-        </div>
-
-        <div className="-mx-5 overflow-x-auto px-5">
-          <table className="w-full min-w-[640px] border-collapse text-left text-[12px]">
-            <thead>
-              <tr className="border-b border-slate-200 bg-[#F4F7FC] text-[#526077]">
-                <th className="rounded-l-xl px-3 py-2.5 text-center font-semibold">
-                  No
-                </th>
-                <th className="px-3 py-2.5 font-semibold">Nama Produk</th>
-                <th className="px-3 py-2.5 font-semibold">Pemilik/Penitip</th>
-                <th className="px-2.5 py-2.5 text-center font-semibold">
-                  Awal
-                </th>
-                <th className="px-2.5 py-2.5 text-center font-semibold">
-                  Terjual
-                </th>
-                <th className="px-2.5 py-2.5 text-center font-semibold">
-                  Sisa
-                </th>
-                <th className="px-3 py-2.5 text-right font-semibold">
-                  Harga Jual
-                </th>
-                <th className="rounded-r-xl px-3 py-2.5 text-right font-semibold">
-                  Total Uang
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {salesRows.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="py-6 text-center text-[13px] text-[#526077]"
-                  >
-                    Belum ada produk atau transaksi untuk direkap.
-                  </td>
-                </tr>
-              ) : (
-                salesRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/70">
-                    <td className="px-3 py-2.5 text-center text-[#526077] tabular-nums">
-                      {row.no}
-                    </td>
-                    <td className="px-3 py-2.5 font-semibold text-[#0F172A]">
-                      {row.name}
-                    </td>
-                    <td className="px-3 py-2.5 text-[#526077]">
-                      <span>{row.ownerName}</span>
-                      {row.ownershipType === 'consignment' && (
-                        <span className="ml-1.5 rounded-full bg-[#FAF5FF] px-2 py-0.5 text-[10px] font-medium text-[#A855F7]">
-                          Titipan
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-2.5 py-2.5 text-center tabular-nums">
-                      {formatNumber(row.initialStock)}
-                    </td>
-                    <td className="px-2.5 py-2.5 text-center font-semibold text-[#3B82F6] tabular-nums">
-                      {formatNumber(row.soldQty)}
-                    </td>
-                    <td className="px-2.5 py-2.5 text-center tabular-nums">
-                      {formatNumber(row.remainingStock)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">
-                      {formatRupiah(row.sellPrice)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-semibold text-[#0F172A] tabular-nums">
-                      {formatRupiah(row.totalSales)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-            {salesRows.length > 0 && (
-              <tfoot>
-                <tr className="border-t-2 border-slate-200 bg-[#F8FAFC] font-bold text-[#0F172A]">
-                  <td colSpan={3} className="px-3 py-2.5 text-right">
-                    TOTAL
-                  </td>
-                  <td className="px-2.5 py-2.5 text-center tabular-nums">
-                    {formatNumber(salesTotals.initialStock)}
-                  </td>
-                  <td className="px-2.5 py-2.5 text-center text-[#3B82F6] tabular-nums">
-                    {formatNumber(salesTotals.soldQty)}
-                  </td>
-                  <td className="px-2.5 py-2.5 text-center tabular-nums">
-                    {formatNumber(salesTotals.remainingStock)}
-                  </td>
-                  <td className="px-3 py-2.5 text-right text-[#526077]">-</td>
-                  <td className="px-3 py-2.5 text-right text-[#15803D] tabular-nums">
-                    {formatRupiah(salesTotals.totalSales)}
-                  </td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
-      </section>
-
-      {/* Preview Tabel Rekapitulasi Cash Flow */}
-      <section className="rucash-card p-5">
-        <h3 className="mb-3 text-[15px] font-semibold text-[#0F172A]">
-          Rekapitulasi Cash Flow
-        </h3>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[440px] border-collapse text-[13px]">
-            <thead>
-              <tr className="border-b border-slate-200 bg-[#F4F7FC] text-[#526077]">
-                <th className="rounded-l-xl px-3 py-2.5 text-left font-semibold">
-                  Uraian
-                </th>
-                <th className="px-3 py-2.5 text-right font-semibold">
-                  Pemasukan
-                </th>
-                <th className="rounded-r-xl px-3 py-2.5 text-right font-semibold">
-                  Pengeluaran
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+      {/* Section 2: Tabel Rekapitulasi Penjualan */}
+      <article className="rucash-card flex flex-col gap-2.5 overflow-x-auto p-4">
+        <h2 className="text-[15px] font-bold text-text-main">
+          Tabel Rekapitulasi Penjualan
+        </h2>
+        <table className="w-full min-w-[480px] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-outline-variant text-[12px] font-semibold text-text-muted">
+              <th className="py-2 pr-2">No</th>
+              <th className="py-2 pr-2">Produk</th>
+              <th className="py-2 pr-2">Pemilik/Penitip</th>
+              <th className="py-2 pr-2 text-right">Awal</th>
+              <th className="py-2 pr-2 text-right">Terjual</th>
+              <th className="py-2 pr-2 text-right">Sisa</th>
+              <th className="py-2 pr-2 text-right">Harga</th>
+              <th className="py-2 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-outline-variant text-[12px] font-medium tabular-nums">
+            {salesRows.length === 0 ? (
               <tr>
-                <td className="px-3 py-2.5 font-medium text-[#0F172A]">
-                  Pendapatan Keseluruhan
-                </td>
-                <td className="px-3 py-2.5 text-right font-semibold text-[#15803D] tabular-nums">
-                  {formatRupiah(cashFlow.pendapatanKeseluruhan)}
-                </td>
-                <td className="px-3 py-2.5 text-right text-slate-400">-</td>
-              </tr>
-              <tr>
-                <td className="px-3 py-2.5 text-[#0F172A]">Modal Dekorasi</td>
-                <td className="px-3 py-2.5 text-right text-slate-400">-</td>
-                <td className="px-3 py-2.5 text-right font-medium text-[#0F172A] tabular-nums">
-                  {formatRupiah(cashFlow.modalDekorasi)}
-                </td>
-              </tr>
-              <tr>
-                <td className="px-3 py-2.5 text-[#0F172A]">Modal Jualan</td>
-                <td className="px-3 py-2.5 text-right text-slate-400">-</td>
-                <td className="px-3 py-2.5 text-right font-medium text-[#0F172A] tabular-nums">
-                  {formatRupiah(cashFlow.modalJualan)}
-                </td>
-              </tr>
-              <tr>
-                <td className="px-3 py-2.5 text-[#0F172A]">
-                  Pembayaran Modal Barang Titipan
-                </td>
-                <td className="px-3 py-2.5 text-right text-slate-400">-</td>
-                <td className="px-3 py-2.5 text-right font-medium text-[#A855F7] tabular-nums">
-                  {formatRupiah(cashFlow.pembayaranBarangTitipan)}
-                </td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2 border-slate-200 bg-[#F8FAFC] font-bold">
-                <td className="px-3 py-2.5 text-[#0F172A]">TOTAL</td>
-                <td className="px-3 py-2.5 text-right text-[#15803D] tabular-nums">
-                  {formatRupiah(summary.totalPemasukan)}
-                </td>
-                <td className="px-3 py-2.5 text-right text-orange-700 tabular-nums">
-                  {formatRupiah(summary.totalPengeluaran)}
-                </td>
-              </tr>
-              <tr className="border-t border-slate-100 bg-[#EFF6FF]/60 text-[12px]">
-                <td className="px-3 py-2.5 font-medium text-[#3B82F6]">
-                  Catatan Pembagian Keuntungan
-                </td>
                 <td
-                  colSpan={2}
-                  className="px-3 py-2.5 text-right font-semibold text-[#0F172A] tabular-nums"
+                  colSpan={8}
+                  className="py-5 text-center text-[13px] text-text-muted"
                 >
-                  {formatRupiah(cashFlow.pembagianKeuntungan)}
+                  Belum ada data produk atau transaksi.
+                </td>
+              </tr>
+            ) : (
+              salesRows.map((row) => (
+                <tr key={row.id}>
+                  <td className="py-2 pr-2 text-text-muted">{row.no}</td>
+                  <td className="py-2 pr-2 font-semibold text-text-main">
+                    {row.name}
+                  </td>
+                  <td className="py-2 pr-2 text-text-muted">{row.ownerName}</td>
+                  <td className="py-2 pr-2 text-right">
+                    {formatNumber(row.initialStock)}
+                  </td>
+                  <td className="py-2 pr-2 text-right font-bold text-primary-dark">
+                    {formatNumber(row.soldQty)}
+                  </td>
+                  <td className="py-2 pr-2 text-right">
+                    {formatNumber(row.remainingStock)}
+                  </td>
+                  <td className="py-2 pr-2 text-right">
+                    {formatNumber(row.sellPrice)}
+                  </td>
+                  <td className="py-2 text-right font-bold text-text-main">
+                    {formatNumber(row.totalSales)}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+          {salesRows.length > 0 && (
+            <tfoot>
+              <tr className="border-t-2 border-outline text-[12px] font-bold text-text-main tabular-nums">
+                <td colSpan={3} className="py-2 pr-2 text-right">
+                  TOTAL
+                </td>
+                <td className="py-2 pr-2 text-right">
+                  {formatNumber(salesTotals.initialStock)}
+                </td>
+                <td className="py-2 pr-2 text-right text-primary-dark">
+                  {formatNumber(salesTotals.soldQty)}
+                </td>
+                <td className="py-2 pr-2 text-right">
+                  {formatNumber(salesTotals.remainingStock)}
+                </td>
+                <td className="py-2 pr-2 text-right">-</td>
+                <td className="py-2 text-right">
+                  {formatNumber(salesTotals.totalSales)}
                 </td>
               </tr>
             </tfoot>
-          </table>
-        </div>
-      </section>
+          )}
+        </table>
+      </article>
 
-      {/* Daftar Barang Tidak Terjual (Sisa) per Penitip */}
-      <section className="rucash-card p-5">
-        <div className="mb-3 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FAF5FF] text-[#A855F7]">
-            <PackageOpen className="h-4.5 w-4.5" />
+      {/* Section 3: Rekapitulasi Cash Flow */}
+      <article className="rucash-card flex flex-col gap-2 p-4">
+        <h2 className="text-[15px] font-bold text-text-main">
+          Rekapitulasi Cash Flow
+        </h2>
+        <div className="flex flex-col divide-y divide-outline-variant text-[13px] font-medium tabular-nums">
+          <div className="flex justify-between py-2">
+            <span>Pendapatan Keseluruhan</span>
+            <span className="font-bold text-text-main">
+              {formatRupiah(cashFlow.pendapatanKeseluruhan)}
+            </span>
           </div>
-          <div>
-            <h3 className="text-[15px] font-semibold text-[#0F172A]">
-              Daftar Barang Tidak Terjual (Sisa)
-            </h3>
-            <p className="text-[12px] text-[#526077]">
-              Dikelompokkan per pemilik/penitip untuk pengembalian barang fisik.
-            </p>
+          <div className="flex justify-between py-2 text-text-muted">
+            <span>Modal Dekorasi</span>
+            <span>- {formatRupiah(cashFlow.modalDekorasi)}</span>
+          </div>
+          <div className="flex justify-between py-2 text-text-muted">
+            <span>Modal Jualan</span>
+            <span>- {formatRupiah(cashFlow.modalJualan)}</span>
+          </div>
+          <div className="flex justify-between py-2 text-text-muted">
+            <span>Pembayaran Modal Barang Titipan</span>
+            <span>- {formatRupiah(cashFlow.pembayaranBarangTitipan)}</span>
+          </div>
+          <div className="flex justify-between py-2 font-bold text-on-success-surface">
+            <span>Total Keuntungan Bersih</span>
+            <span>{formatRupiah(summary.keuntunganBersih)}</span>
+          </div>
+          <div className="flex justify-between py-2 text-[12px] text-primary-dark">
+            <span>Catatan Pembagian Keuntungan</span>
+            <span className="font-bold">
+              {formatRupiah(cashFlow.pembagianKeuntungan)}
+            </span>
           </div>
         </div>
+      </article>
+
+      {/* Section 4: Daftar Barang Sisa */}
+      <article className="rucash-card flex flex-col gap-2.5 p-4">
+        <h2 className="text-[15px] font-bold text-text-main">
+          Daftar Barang Sisa (Belum Terjual)
+        </h2>
 
         {unsoldByOwner.length === 0 ? (
-          <div className="rounded-2xl bg-[#F0FDF4] px-4 py-4 text-center text-[13px] font-medium text-[#15803D]">
-            Alhamdulillah, tidak ada barang sisa (seluruh stok terjual habis).
+          <div className="rounded-[16px] bg-success-surface px-4 py-3 text-center text-[13px] font-semibold text-on-success-surface">
+            Alhamdulillah, seluruh stok terjual habis!
           </div>
         ) : (
-          <div className="space-y-3">
-            {unsoldByOwner.map((group) => {
-              const isConsignment = group.ownershipType === 'consignment'
-              return (
+          unsoldByOwner.map((group) => (
+            <div
+              key={`${group.ownershipType}-${group.ownerName}`}
+              className="flex flex-col gap-1.5 rounded-[16px] bg-bg-app p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-bold text-primary-dark">
+                  {group.ownershipType === 'consignment'
+                    ? `Penitip: ${group.ownerName}`
+                    : `Stand: ${group.ownerName}`}
+                </span>
+                <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-bold text-text-muted tabular-nums">
+                  {formatNumber(group.totalRemainingPcs)} pcs
+                </span>
+              </div>
+              {group.items.map((item) => (
                 <div
-                  key={`${group.ownershipType}-${group.ownerName}`}
-                  className="rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3.5"
+                  key={item.id}
+                  className="flex justify-between text-[12px] font-medium"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-full ${
-                          isConsignment
-                            ? 'bg-[#FAF5FF] text-[#A855F7]'
-                            : 'bg-[#EFF6FF] text-[#3B82F6]'
-                        }`}
-                      >
-                        {isConsignment ? (
-                          <Handshake className="h-3.5 w-3.5" />
-                        ) : (
-                          <Store className="h-3.5 w-3.5" />
-                        )}
-                      </span>
-                      <span className="text-[14px] font-semibold text-[#0F172A]">
-                        {group.ownerName}
-                      </span>
-                    </div>
-
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#526077] tabular-nums shadow-xs">
-                      Total Sisa: {formatNumber(group.totalRemainingPcs)} pcs
-                    </span>
-                  </div>
-
-                  <ul className="mt-2.5 space-y-1 border-t border-slate-200/70 pt-2">
-                    {group.items.map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-center justify-between text-[13px]"
-                      >
-                        <span className="text-[#0F172A]">{item.name}</span>
-                        <span className="font-semibold text-[#526077] tabular-nums">
-                          {formatNumber(item.remainingStock)} pcs
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                  <span className="text-text-main">{item.name}</span>
+                  <span className="font-bold text-text-main tabular-nums">
+                    Sisa: {formatNumber(item.remainingStock)} pcs
+                  </span>
                 </div>
-              )
-            })}
-          </div>
+              ))}
+            </div>
+          ))
         )}
-      </section>
+      </article>
 
-      {/* Form Evaluasi Akhir Acara */}
-      <form onSubmit={handleSaveEvaluation} className="rucash-card space-y-4 p-5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#F0FDF4] text-[#22C55E]">
-            <ClipboardList className="h-4.5 w-4.5" />
-          </div>
-          <div>
-            <h3 className="text-[15px] font-semibold text-[#0F172A]">
-              Evaluasi Akhir Acara
-            </h3>
-            <p className="text-[12px] text-[#526077]">
-              Tersimpan otomatis di profil stand &amp; tercetak di laporan PDF.
-            </p>
-          </div>
-        </div>
+      {/* Section 5: Form Evaluasi Akhir Acara */}
+      <form
+        onSubmit={handleSaveEvaluation}
+        className="rucash-card flex flex-col gap-3 p-4"
+      >
+        <h2 className="text-[15px] font-bold text-text-main">
+          Form Evaluasi Akhir Acara
+        </h2>
 
-        <div>
-          <label
-            htmlFor="profit-distribution"
-            className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
-          >
-            Pembagian Keuntungan (Rp)
-          </label>
-          <div className="relative">
-            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[13px] font-semibold text-[#526077]">
+        <label className="flex flex-col gap-1">
+          <span className="text-[12px] font-semibold text-text-muted">
+            Pembagian Keuntungan (Catatan Distribusi)
+          </span>
+          <div className="relative flex items-center">
+            <span className="pointer-events-none absolute left-3.5 text-[13px] font-semibold text-text-muted">
               Rp
             </span>
             <input
-              id="profit-distribution"
               type="text"
               inputMode="numeric"
               value={
@@ -616,58 +421,43 @@ export default function CashFlowReportTab({
                 )
               }
               placeholder="0"
-              className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] py-3 pr-4 pl-11 text-[14px] font-semibold text-[#0F172A] tabular-nums placeholder:font-normal placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
+              className="w-full rounded-[16px] border border-outline-variant bg-bg-app py-2 pr-3 pl-10 text-[14px] font-bold text-text-main tabular-nums focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
             />
           </div>
-          <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-[#526077]">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
-            <span>
-              Dicatat sebagai catatan distribusi laba akhir tanpa mengurangi
-              nilai Keuntungan Bersih.
-            </span>
-          </p>
-        </div>
+        </label>
 
-        <div>
-          <label
-            htmlFor="issues-note"
-            className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
-          >
+        <label className="flex flex-col gap-1">
+          <span className="text-[12px] font-semibold text-text-muted">
             Kendala Selama Berjualan
-          </label>
+          </span>
           <textarea
-            id="issues-note"
-            rows={3}
+            rows={2}
             value={evalForm.issuesNote}
             onChange={(e) => updateEvalField('issuesNote', e.target.value)}
-            placeholder="Catat kendala operasional, uang kembalian, stok, dll..."
-            className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-[13px] text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
+            placeholder="Contoh: Uang receh sempat menipis di jam istirahat..."
+            className="w-full rounded-[16px] border border-outline-variant bg-bg-app px-3 py-2 text-[13px] font-medium text-text-main focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
           />
-        </div>
+        </label>
 
-        <div>
-          <label
-            htmlFor="other-notes"
-            className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
-          >
+        <label className="flex flex-col gap-1">
+          <span className="text-[12px] font-semibold text-text-muted">
             Catatan Lainnya
-          </label>
+          </span>
           <textarea
-            id="other-notes"
             rows={2}
             value={evalForm.otherNotes}
             onChange={(e) => updateEvalField('otherNotes', e.target.value)}
-            placeholder="Saran untuk Muslimahpreneur Day berikutnya..."
-            className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 text-[13px] text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
+            placeholder="Catatan tambahan untuk acara berikutnya..."
+            className="w-full rounded-[16px] border border-outline-variant bg-bg-app px-3 py-2 text-[13px] font-medium text-text-main focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
           />
-        </div>
+        </label>
 
         {evalMessage && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-2xl bg-[#F0FDF4] px-4 py-2.5 text-[12px] font-medium text-[#15803D]"
+            className="flex items-center gap-2 rounded-[16px] bg-success-surface px-3.5 py-2 text-[12px] font-semibold text-on-success-surface"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22C55E]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
             <span>{evalMessage}</span>
           </div>
         )}
@@ -675,42 +465,77 @@ export default function CashFlowReportTab({
         {evalError && (
           <div
             role="alert"
-            className="rounded-2xl bg-rose-50 px-4 py-2.5 text-[12px] font-medium text-rose-600"
+            className="rounded-[16px] bg-error-surface px-3.5 py-2 text-[12px] font-semibold text-on-error-surface"
           >
             {evalError}
           </div>
         )}
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={isSavingEval}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-6 py-3 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] disabled:opacity-60 sm:w-auto"
-          >
-            <Save className="h-4 w-4" />
-            <span>{isSavingEval ? 'Menyimpan...' : 'Simpan Evaluasi'}</span>
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={isSavingEval}
+          className="w-full rounded-full bg-primary py-2.5 text-[14px] font-semibold text-on-primary transition hover:bg-primary-light disabled:opacity-60"
+        >
+          {isSavingEval ? 'Menyimpan...' : 'Simpan Evaluasi'}
+        </button>
       </form>
 
-      {/* Manajemen Data & Siklus Acara */}
-      <section className="rucash-card space-y-3 p-5">
-        <div>
-          <h3 className="text-[15px] font-semibold text-[#0F172A]">
-            Manajemen Data &amp; Siklus Acara
-          </h3>
-          <p className="mt-0.5 text-[12px] text-[#526077]">
-            Unduh salinan lokal seluruh data atau arsipkan &amp; bersihkan data
-            untuk acara baru.
-          </p>
+      {/* Section 6: Aksi Dokumen & Reset */}
+      <div className="flex flex-col gap-2.5">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={isGeneratingPdf}
+            onClick={handleDownloadFilledPdf}
+            className="shadow-soft inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-dark-surface py-3.5 text-[14px] font-semibold text-on-dark-surface transition hover:opacity-90 disabled:opacity-60"
+          >
+            <Download className="h-4 w-4" />
+            <span>
+              {isGeneratingPdf ? 'Membuat PDF...' : 'Unduh PDF Resmi (Terisi)'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrintPdf}
+            aria-label="Pratinjau Cetak"
+            className="shadow-soft inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface px-4 py-3.5 text-[13px] font-semibold text-text-main transition hover:bg-surface-tint"
+          >
+            <Printer className="h-4 w-4" />
+            <span>Cetak</span>
+          </button>
         </div>
+
+        <p className="text-center text-[12px] font-medium text-text-muted">
+          Format A4 resmi kop SMP &amp; SMA Takwin Huffazh + 3 kolom tanda
+          tangan.
+        </p>
+
+        {pdfMessage && (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 rounded-[16px] bg-success-surface px-3.5 py-2 text-[12px] font-semibold text-on-success-surface"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+            <span>{pdfMessage}</span>
+          </div>
+        )}
+
+        {pdfError && (
+          <div
+            role="alert"
+            className="rounded-[16px] bg-error-surface px-3.5 py-2 text-[12px] font-semibold text-on-error-surface"
+          >
+            {pdfError}
+          </div>
+        )}
 
         {dataActionMessage && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-2xl bg-[#F0FDF4] px-4 py-2.5 text-[12px] font-medium text-[#15803D]"
+            className="flex items-center justify-center gap-2 rounded-[16px] bg-success-surface px-3.5 py-2 text-[12px] font-semibold text-on-success-surface"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22C55E]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
             <span>{dataActionMessage}</span>
           </div>
         )}
@@ -718,69 +543,71 @@ export default function CashFlowReportTab({
         {dataActionError && (
           <div
             role="alert"
-            className="rounded-2xl bg-rose-50 px-4 py-2.5 text-[12px] font-medium text-rose-600"
+            className="rounded-[16px] bg-error-surface px-3.5 py-2 text-[12px] font-semibold text-on-error-surface"
           >
             {dataActionError}
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={handleBackupJson}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-[#0F172A] transition hover:bg-[#F4F7FC] sm:flex-none"
+            className="rounded-full border border-outline-variant bg-surface py-2.5 text-[12px] font-semibold text-text-main transition hover:bg-surface-tint"
           >
-            <Download className="h-4 w-4 text-[#3B82F6]" />
-            <span>Backup Data (.json)</span>
+            Backup Data (.json)
           </button>
-
           <button
             type="button"
             onClick={handleOpenResetDialog}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 py-2.5 text-[13px] font-semibold text-rose-700 transition hover:bg-rose-100 sm:flex-none"
+            className="inline-flex items-center justify-center gap-1 rounded-full bg-error-surface py-2.5 text-[12px] font-semibold text-on-error-surface transition hover:opacity-85"
           >
-            <ArchiveRestore className="h-4 w-4" />
-            <span>Arsipkan &amp; Reset Acara Baru</span>
+            <ArchiveRestore className="h-3.5 w-3.5" />
+            <span>Arsipkan &amp; Reset</span>
           </button>
         </div>
-      </section>
+      </div>
 
-      {/* Dialog Konfirmasi Ganda: Arsipkan & Reset Acara Baru */}
+      <p className="pt-2 text-center text-[12px] font-semibold text-text-muted">
+        © 2026 RuCash • Developed by Azzam Khalifatulhaq
+      </p>
+
+      {/* Dialog Konfirmasi Ganda Reset Acara */}
       {resetStep > 0 && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/55 p-5 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-text-main/45 p-5 backdrop-blur-[2px]"
         >
           <div className="rucash-card w-full max-w-md p-6">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-error-surface text-on-error-surface">
               <AlertTriangle className="h-6 w-6" />
             </div>
 
             {resetStep === 1 ? (
               <div className="text-center">
-                <h3 className="text-[18px] font-semibold text-[#0F172A]">
+                <h3 className="text-[18px] font-bold text-text-main">
                   Arsipkan &amp; Reset Acara Baru?
                 </h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#526077]">
+                <p className="mt-2 text-[13px] font-medium text-text-muted">
                   Sistem akan otomatis mengunduh file backup{' '}
-                  <strong className="text-[#0F172A]">.json</strong> terlebih
-                  dahulu, lalu <strong>menghapus seluruh transaksi &amp; produk</strong>{' '}
-                  serta mereset angka modal &amp; evaluasi di profil stand.
+                  <strong className="text-text-main">.json</strong> terlebih
+                  dahulu, lalu menghapus seluruh transaksi &amp; produk serta
+                  mereset angka modal &amp; evaluasi.
                 </p>
 
-                <div className="mt-5 flex gap-2.5">
+                <div className="mt-5 flex gap-2">
                   <button
                     type="button"
                     onClick={handleCloseResetDialog}
-                    className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-[#526077] hover:bg-slate-50"
+                    className="flex-1 rounded-full bg-bg-app py-2.5 text-[13px] font-semibold text-text-main"
                   >
                     Batal
                   </button>
                   <button
                     type="button"
                     onClick={() => setResetStep(2)}
-                    className="flex-1 rounded-full bg-rose-600 px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-rose-700"
+                    className="flex-1 rounded-full bg-error py-2.5 text-[13px] font-semibold text-on-error"
                   >
                     Lanjut Konfirmasi
                   </button>
@@ -788,13 +615,12 @@ export default function CashFlowReportTab({
               </div>
             ) : (
               <div>
-                <h3 className="text-center text-[18px] font-semibold text-[#0F172A]">
+                <h3 className="text-center text-[18px] font-bold text-text-main">
                   Konfirmasi Akhir (Langkah 2/2)
                 </h3>
-                <p className="mt-2 text-center text-[13px] text-[#526077]">
-                  Ketik <strong className="text-rose-600">RESET</strong> di
-                  bawah ini untuk mengunduh arsip JSON dan mengosongkan seluruh
-                  data acara.
+                <p className="mt-2 text-center text-[13px] font-medium text-text-muted">
+                  Ketik <strong className="text-error">RESET</strong> di bawah
+                  ini untuk mengunduh arsip JSON dan mengosongkan data acara.
                 </p>
 
                 <input
@@ -803,15 +629,15 @@ export default function CashFlowReportTab({
                   onChange={(e) => setResetConfirmText(e.target.value)}
                   placeholder="Ketik RESET"
                   autoFocus
-                  className="mt-4 w-full rounded-2xl border border-rose-200 bg-rose-50/40 px-4 py-3 text-center text-[15px] font-bold tracking-widest text-[#0F172A] uppercase focus:border-rose-500 focus:bg-white focus:ring-4 focus:ring-rose-500/15 focus:outline-none"
+                  className="mt-4 w-full rounded-[16px] border border-outline-variant bg-bg-app px-4 py-3 text-center text-[15px] font-bold tracking-widest text-text-main uppercase focus:border-error focus:ring-2 focus:ring-error/25 focus:outline-none"
                 />
 
-                <div className="mt-5 flex gap-2.5">
+                <div className="mt-5 flex gap-2">
                   <button
                     type="button"
                     disabled={isResetting}
                     onClick={handleCloseResetDialog}
-                    className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-[#526077] hover:bg-slate-50"
+                    className="flex-1 rounded-full bg-bg-app py-2.5 text-[13px] font-semibold text-text-main"
                   >
                     Batal
                   </button>
@@ -822,11 +648,9 @@ export default function CashFlowReportTab({
                       isResetting
                     }
                     onClick={handleExecuteArchiveReset}
-                    className="flex-1 rounded-full bg-rose-600 px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex-1 rounded-full bg-error py-2.5 text-[13px] font-semibold text-on-error disabled:opacity-45"
                   >
-                    {isResetting
-                      ? 'Mereset Data...'
-                      : 'Unduh & Reset Sekarang'}
+                    {isResetting ? 'Mereset...' : 'Unduh & Reset'}
                   </button>
                 </div>
               </div>

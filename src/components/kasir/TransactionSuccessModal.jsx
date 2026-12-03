@@ -1,4 +1,4 @@
-import { CheckCircle2, PlusCircle, WifiOff } from 'lucide-react'
+import { CheckCircle2, WifiOff } from 'lucide-react'
 import { formatRupiah } from '../../lib/format'
 
 export default function TransactionSuccessModal({
@@ -12,46 +12,46 @@ export default function TransactionSuccessModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="tx-success-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/55 p-5 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-text-main/45 p-5 backdrop-blur-[2px]"
     >
-      <div className="rucash-card w-full max-w-sm border border-white p-6 text-center shadow-2xl">
-        <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-full bg-[#ECFDF5] text-[#065F46]">
-          <CheckCircle2 className="h-8 w-8 text-[#22C55E]" />
+      <div className="shadow-float flex w-full max-w-sm flex-col items-center gap-4 rounded-[24px] bg-surface p-6 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-on-primary">
+          <CheckCircle2 className="h-9 w-9" />
         </div>
 
-        <h2
-          id="tx-success-title"
-          className="text-[20px] font-bold text-[#0F172A]"
-        >
-          Transaksi Berhasil!
-        </h2>
+        <div className="flex flex-col items-center gap-1">
+          <h2
+            id="tx-success-title"
+            className="text-[22px] leading-[28px] font-bold text-text-main"
+          >
+            Transaksi Berhasil
+          </h2>
 
-        {transaction.queuedOffline && (
-          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-800">
-            <WifiOff className="h-3.5 w-3.5" />
-            <span>Tersimpan lokal • sinkron saat online</span>
-          </div>
-        )}
+          {transaction.queuedOffline && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-800">
+              <WifiOff className="h-3.5 w-3.5" />
+              <span>Tersimpan lokal • sinkron saat online</span>
+            </span>
+          )}
+        </div>
 
-        <div className="mt-5 rounded-2xl border border-[#065F46]/15 bg-[#ECFDF5] px-4 py-5 text-[#065F46]">
-          <p className="text-[12px] font-semibold tracking-wide uppercase">
-            Uang Kembalian
-          </p>
-          <p className="mt-1 text-[32px] leading-tight font-extrabold tabular-nums">
+        <div className="flex w-full flex-col gap-1 rounded-[24px] bg-success-surface p-4 text-on-success-surface">
+          <span className="text-[12px] font-semibold">Uang Kembalian</span>
+          <span className="text-[30px] leading-tight font-extrabold tabular-nums">
             {formatRupiah(transaction.changeAmount)}
-          </p>
+          </span>
         </div>
 
-        <div className="mt-4 space-y-1.5 rounded-2xl bg-[#F4F7FC] px-4 py-3 text-[13px]">
-          <div className="flex items-center justify-between text-[#526077]">
+        <div className="flex w-full flex-col gap-1 rounded-[16px] bg-bg-app px-4 py-3 text-[12px] font-medium">
+          <div className="flex justify-between text-text-muted">
             <span>Total Belanja</span>
-            <span className="font-semibold text-[#0F172A] tabular-nums">
+            <span className="font-bold text-text-main tabular-nums">
               {formatRupiah(transaction.totalAmount)}
             </span>
           </div>
-          <div className="flex items-center justify-between text-[#526077]">
-            <span>Uang Tunai Diterima</span>
-            <span className="font-semibold text-[#0F172A] tabular-nums">
+          <div className="flex justify-between text-text-muted">
+            <span>Tunai Diterima</span>
+            <span className="font-bold text-text-main tabular-nums">
               {formatRupiah(transaction.cashReceived)}
             </span>
           </div>
@@ -61,10 +61,9 @@ export default function TransactionSuccessModal({
           type="button"
           onClick={onStartNewTransaction}
           autoFocus
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.3)] transition hover:bg-[#2563EB] active:scale-[0.99]"
+          className="shadow-soft w-full rounded-full bg-dark-surface py-3.5 text-[14px] font-semibold text-on-dark-surface transition hover:opacity-90 active:scale-[0.99]"
         >
-          <PlusCircle className="h-5 w-5" />
-          <span>Transaksi Baru</span>
+          Transaksi Baru
         </button>
       </div>
     </div>

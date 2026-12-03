@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Eye, EyeOff, Lock, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 
 export default function AdminReauthModal() {
@@ -26,34 +26,43 @@ export default function AdminReauthModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="reauth-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-5 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-bg-app/95 p-5 backdrop-blur-md"
     >
-      <div className="rucash-card w-full max-w-sm border border-white/90 p-6 sm:p-7">
-        <div className="mb-5 flex flex-col items-center text-center">
-          <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#3B82F6]">
-            <ShieldAlert className="h-6 w-6" />
-          </div>
-          <h2
-            id="reauth-modal-title"
-            className="text-[18px] font-semibold text-[#0F172A]"
-          >
-            Verifikasi Sesi Dashboard
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[#526077]">
-            Sesi admin telah melebihi 5 menit. Masukkan kembali password stand
-            untuk melanjutkan di Dashboard.
-          </p>
-        </div>
+      <div className="mx-auto flex w-full max-w-md items-center justify-between">
+        <button
+          type="button"
+          onClick={() => navigate('/kasir')}
+          className="shadow-soft inline-flex items-center gap-1 rounded-full bg-surface px-3.5 py-2 text-[12px] font-semibold text-text-muted transition hover:text-text-main"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Kembali ke Kasir</span>
+        </button>
+        <span className="rounded-full bg-surface-tint px-3 py-1.5 text-[12px] font-semibold text-primary-dark">
+          Sesi Admin
+        </span>
+      </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="reauth-password"
-              className="mb-1.5 block text-[13px] font-medium text-[#0F172A]"
+      <div className="mx-auto flex w-full max-w-md flex-1 items-center justify-center py-6">
+        <div className="shadow-float flex w-full flex-col gap-5 rounded-[24px] bg-surface p-6 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-surface-tint text-primary-dark">
+            <LockKeyhole className="h-7 w-7" />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <h2
+              id="reauth-modal-title"
+              className="text-[22px] leading-[28px] font-bold text-text-main"
             >
-              Password Stand
-            </label>
-            <div className="relative">
+              Verifikasi Password Ulang
+            </h2>
+            <p className="text-[13px] font-medium text-text-muted">
+              Sesi admin telah melewati 5 menit. Masukkan password stand untuk
+              kembali membuka Dashboard.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="relative flex items-center">
               <input
                 id="reauth-password"
                 type={showPassword ? 'text' : 'password'}
@@ -62,9 +71,9 @@ export default function AdminReauthModal() {
                   setPassword(e.target.value)
                   if (error) setError('')
                 }}
-                placeholder="Masukkan password stand..."
+                placeholder="Masukkan password stand"
                 autoFocus
-                className="w-full rounded-2xl border border-slate-200 bg-[#F8FAFC] px-4 py-3 pr-11 text-[14px] text-[#0F172A] placeholder:text-slate-400 transition focus:border-[#3B82F6] focus:bg-white focus:ring-4 focus:ring-[#3B82F6]/15 focus:outline-none"
+                className="w-full rounded-[16px] border border-outline-variant bg-bg-app px-11 py-3 text-center text-[15px] font-bold text-text-main placeholder:font-medium placeholder:text-text-muted/60 transition focus:border-primary-dark focus:ring-2 focus:ring-primary focus:outline-none"
               />
               <button
                 type="button"
@@ -72,44 +81,41 @@ export default function AdminReauthModal() {
                 aria-label={
                   showPassword ? 'Sembunyikan password' : 'Tampilkan password'
                 }
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                className="absolute right-3 text-text-muted transition hover:text-text-main"
               >
                 {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
+                  <EyeOff className="h-5 w-5" />
                 ) : (
-                  <Eye className="h-4 w-4" />
+                  <Eye className="h-5 w-5" />
                 )}
               </button>
             </div>
+
             {error && (
               <p
                 role="alert"
-                className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-600"
+                className="rounded-[16px] bg-error-surface px-3 py-2 text-[12px] font-semibold text-on-error-surface"
               >
                 {error}
               </p>
             )}
-          </div>
 
-          <button
-            type="submit"
-            disabled={!password}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-4 py-3 text-[14px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Lock className="h-4 w-4" />
-            <span>Verifikasi &amp; Lanjutkan</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/kasir')}
-            className="flex w-full items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-medium text-[#526077] transition hover:bg-slate-50 hover:text-[#0F172A]"
-          >
-            <span>Kembali ke Mode Kasir</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={!password}
+              className="shadow-soft w-full rounded-full bg-primary py-3.5 text-[14px] font-semibold text-on-primary transition hover:bg-primary-light active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Buka Dashboard
+            </button>
+          </form>
+        </div>
       </div>
+
+      <footer className="mx-auto w-full max-w-md text-center">
+        <span className="text-[12px] font-semibold text-text-muted">
+          © 2026 RuCash • Developed by Azzam Khalifatulhaq
+        </span>
+      </footer>
     </div>
   )
 }
