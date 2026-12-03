@@ -25,6 +25,7 @@ import {
   formatRupiah,
   parseNumericInput,
 } from '../../lib/format'
+import { downloadFilledReportPdf } from '../../lib/pdfFiller'
 
 export default function CashFlowReportTab({
   standProfile,
@@ -39,6 +40,10 @@ export default function CashFlowReportTab({
   const [isSavingEval, setIsSavingEval] = useState(false)
   const [evalMessage, setEvalMessage] = useState('')
   const [evalError, setEvalError] = useState('')
+
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false)
+  const [pdfMessage, setPdfMessage] = useState('')
+  const [pdfError, setPdfError] = useState('')
 
   // Double confirmation state untuk Arsipkan & Reset Acara Baru
   const [resetStep, setResetStep] = useState(0) // 0: closed, 1: step 1, 2: step 2
@@ -80,6 +85,23 @@ export default function CashFlowReportTab({
       )
     } finally {
       setIsSavingEval(false)
+    }
+  }
+
+  const handleDownloadFilledPdf = async () => {
+    touchAdminSession(true)
+    setIsGeneratingPdf(true)
+    setPdfMessage('')
+    setPdfError('')
+    try {
+      const filename = await downloadFilledReportPdf({ standProfile, report })
+      setPdfMessage(`Berhasil mengunduh ${filename}`)
+    } catch (error) {
+      setPdfError(
+        error?.message || 'Gagal membuat PDF resmi. Silakan coba lagi.',
+      )
+    } finally {
+      setIsGeneratingPdf(false)
     }
   }
 
@@ -136,28 +158,66 @@ export default function CashFlowReportTab({
 
   return (
     <div className="space-y-4">
-      {/* Banner Aksi Cetak PDF */}
-      <div className="rucash-card flex flex-col justify-between gap-3 border border-[#3B82F6]/15 bg-gradient-to-r from-[#EFF6FF] to-white p-5 sm:flex-row sm:items-center">
-        <div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#3B82F6] shadow-xs">
-            Format Resmi A4 • Siap Cetak
-          </span>
-          <h2 className="mt-1.5 text-[16px] font-semibold text-[#0F172A]">
-            Laporan Cash Flow Market Day
-          </h2>
-          <p className="text-[12px] text-[#526077]">
-            Kop resmi Muslimahpreneur Day + 3 kolom pengesahan tanda tangan.
-          </p>
+      {/* Banner Aksi Unduh & Cetak PDF */}
+      <div className="rucash-card space-y-3 border border-[#3B82F6]/15 bg-gradient-to-r from-[#EFF6FF] to-white p-5">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#3B82F6] shadow-xs">
+              Template Resmi Panitia • A4 Offline-Ready
+            </span>
+            <h2 className="mt-1.5 text-[16px] font-semibold text-[#0F172A]">
+              Laporan Cash Flow Market Day
+            </h2>
+            <p className="text-[12px] text-[#526077]">
+              Terisi otomatis ke template kop resmi SMP &amp; SMA Takwin
+              Huffazh.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={isGeneratingPdf}
+              onClick={handleDownloadFilledPdf}
+              className="inline-flex flex-1 shrink-0 items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-5 py-3 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60 sm:flex-none"
+            >
+              <Download className="h-4 w-4" />
+              <span>
+                {isGeneratingPdf
+                  ? 'Membuat PDF...'
+                  : 'Unduh PDF Resmi (Terisi)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrintPdf}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-3 text-[13px] font-semibold text-[#0F172A] transition hover:bg-[#F4F7FC]"
+            >
+              <Printer className="h-4 w-4 text-[#526077]" />
+              <span>Cetak</span>
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handlePrintPdf}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#3B82F6] px-5 py-3 text-[13px] font-semibold text-white shadow-[0_8px_20px_rgba(59,130,246,0.28)] transition hover:bg-[#2563EB] active:scale-[0.98]"
-        >
-          <Printer className="h-4 w-4" />
-          <span>Cetak / Simpan PDF Laporan</span>
-        </button>
+        {pdfMessage && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-2xl bg-[#F0FDF4] px-3.5 py-2 text-[12px] font-medium text-[#15803D]"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22C55E]" />
+            <span>{pdfMessage}</span>
+          </div>
+        )}
+
+        {pdfError && (
+          <div
+            role="alert"
+            className="rounded-2xl bg-rose-50 px-3.5 py-2 text-[12px] font-medium text-rose-600"
+          >
+            {pdfError}
+          </div>
+        )}
       </div>
 
       {/* Ringkasan 4 Angka Kunci */}
