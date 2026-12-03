@@ -1,16 +1,17 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   ADMIN_AUTH_STORAGE_KEY,
   ADMIN_GRACE_PERIOD_MS,
   AuthContext,
   CASHIER_UNLOCKED_STORAGE_KEY,
+  ENTERED_CASHIER_STORAGE_KEY,
 } from './useAuth'
 
 const EXPECTED_PASSWORD = import.meta.env.VITE_STAND_PASSWORD || 'ruhana2026'
 
-function readLastAdminAuthAt() {
+function readTimestamp(key) {
   if (typeof window === 'undefined') return null
-  const raw = window.localStorage.getItem(ADMIN_AUTH_STORAGE_KEY)
+  const raw = window.localStorage.getItem(key)
   if (!raw) return null
   const parsed = Number(raw)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null
@@ -22,11 +23,17 @@ function readIsCashierUnlocked() {
 }
 
 export function AuthProvider({ children }) {
-  const [lastAdminAuthAt, setLastAdminAuthAt] = useState(readLastAdminAuthAt)
+  const [lastAdminAuthAt, setLastAdminAuthAt] = useState(() =>
+    readTimestamp(ADMIN_AUTH_STORAGE_KEY),
+  )
   const [isCashierUnlocked, setIsCashierUnlocked] = useState(
     readIsCashierUnlocked,
   )
-  const lastTouchRef = useRef(0)
+  const [enteredCashierAt, setEnteredCashierAt] = useState(() =>
+    readTimestamp(ENTERED_CASHIER_STORAGE_KEY),
+  )
+
+  const isAuthenticated = Boolean(lastAdminAuthAt)
 
   const authenticate = useCallback((passwordInput) => {
     if (passwordInput !== EXPECTED_PASSWORD) {
@@ -39,67 +46,89 @@ export function AuthProvider({ children }) {
     const now = Date.now()
     window.localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, String(now))
     window.localStorage.setItem(CASHIER_UNLOCKED_STORAGE_KEY, 'true')
-    lastTouchRef.current = now
+    window.localStorage.removeItem(ENTERED_CASHIER_STORAGE_KEY)
+
     setLastAdminAuthAt(now)
     setIsCashierUnlocked(true)
+    setEnteredCashierAt(null)
 
     return { ok: true }
   }, [])
 
-  const touchAdminSession = useCallback((force = false) => {
-    const now = Date.now()
-    // Throttle pembaruan otomatis dari event interaksi agar tidak berlebihan menulis localStorage
-    if (!force && now - lastTouchRef.current < 3000) {
-      return
+  // Dipanggil saat masuk ke /kasir; tidak menimpa jika sudah tercatat (aman saat refresh di /kasir)
+  const markEnteredCashier = useCallback(() => {
+    const existing = readTimestamp(ENTERED_CASHIER_STORAGE_KEY)
+    if (existing) {
+      setEnteredCashierAt(existing)
+      return existing
     }
-    lastTouchRef.current = now
-    window.localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, String(now))
-    setLastAdminAuthAt(now)
+    const now = Date.now()
+    window.localStorage.setItem(ENTERED_CASHIER_STORAGE_KEY, String(now))
+    setEnteredCashierAt(now)
+    return now
   }, [])
 
-  const isAdminSessionValid = useCallback(
-    (referenceTime = Date.now()) => {
-      if (!lastAdminAuthAt) return false
-      return referenceTime - lastAdminAuthAt <= ADMIN_GRACE_PERIOD_MS
-    },
-    [lastAdminAuthAt],
-  )
+  // Dipanggil saat kembali ke /dashboard dalam <= 5 menit sehingga timer berhenti
+  const clearCashierTimer = useCallback(() => {
+    window.localStorage.removeItem(ENTERED_CASHIER_STORAGE_KEY)
+    setEnteredCashierAt(null)
+  }, [])
 
+  // No-op untuk kompatibilitas komponen yang masih memanggil touchAdminSession
+  const touchAdminSession = useCallback(() => {}, [])
+
+  // True hanya jika pernah masuk /kasir dan durasi sejak masuk > 5 menit
+  const needsAdminReauth = useCallback(() => {
+    const ts = readTimestamp(ENTERED_CASHIER_STORAGE_KEY) ?? enteredCashierAt
+    if (!ts) return false
+    return Date.now() - ts > ADMIN_GRACE_PERIOD_MS
+  }, [enteredCashierAt])
+
+  // Kunci manual Dashboard dari tab Setup (kasir tetap bisa dibuka)
   const lockDashboardNow = useCallback(() => {
-    // Mundurkan timestamp > 5 menit agar modal verifikasi langsung muncul (kasir tetap terbuka)
     const expiredTimestamp = Date.now() - (ADMIN_GRACE_PERIOD_MS + 60_000)
     window.localStorage.setItem(
-      ADMIN_AUTH_STORAGE_KEY,
+      ENTERED_CASHIER_STORAGE_KEY,
       String(expiredTimestamp),
     )
-    setLastAdminAuthAt(expiredTimestamp)
+    setEnteredCashierAt(expiredTimestamp)
   }, [])
 
+  // Keluar penuh kembali ke /login
   const resetFullSession = useCallback(() => {
     window.localStorage.removeItem(ADMIN_AUTH_STORAGE_KEY)
     window.localStorage.removeItem(CASHIER_UNLOCKED_STORAGE_KEY)
-    lastTouchRef.current = 0
+    window.localStorage.removeItem(ENTERED_CASHIER_STORAGE_KEY)
     setLastAdminAuthAt(null)
     setIsCashierUnlocked(false)
+    setEnteredCashierAt(null)
   }, [])
 
   const value = useMemo(
     () => ({
       lastAdminAuthAt,
       isCashierUnlocked,
-      hasInitialAuth: Boolean(lastAdminAuthAt),
+      enteredCashierAt,
+      isAuthenticated,
+      hasInitialAuth: isAuthenticated,
       authenticate,
+      markEnteredCashier,
+      clearCashierTimer,
       touchAdminSession,
-      isAdminSessionValid,
+      needsAdminReauth,
       lockDashboardNow,
       resetFullSession,
     }),
     [
       lastAdminAuthAt,
       isCashierUnlocked,
+      enteredCashierAt,
+      isAuthenticated,
       authenticate,
+      markEnteredCashier,
+      clearCashierTimer,
       touchAdminSession,
-      isAdminSessionValid,
+      needsAdminReauth,
       lockDashboardNow,
       resetFullSession,
     ],

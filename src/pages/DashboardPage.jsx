@@ -18,7 +18,7 @@ import MasterProductsTab from '../components/dashboard/MasterProductsTab'
 import PrintableCashFlowReport from '../components/dashboard/PrintableCashFlowReport'
 import StandSetupTab from '../components/dashboard/StandSetupTab'
 import TransactionHistoryModal from '../components/kasir/TransactionHistoryModal'
-import { ADMIN_GRACE_PERIOD_MS, useAuth } from '../context/useAuth'
+import { useAuth } from '../context/useAuth'
 import { buildCashFlowReport, computeSoldQtyByProduct } from '../lib/cashflow'
 import {
   DEFAULT_STAND_PROFILE,
@@ -28,35 +28,17 @@ import {
   subscribeTransactions,
 } from '../lib/firestoreService'
 
-function formatCompactCountdown(ms) {
-  const totalSeconds = Math.max(0, Math.ceil(ms / 1000))
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = String(totalSeconds % 60).padStart(2, '0')
-  return `${minutes}m ${seconds}d`
-}
-
 export default function DashboardPage() {
   const navigate = useNavigate()
-  const {
-    lastAdminAuthAt,
-    touchAdminSession,
-    lockDashboardNow,
-    resetFullSession,
-  } = useAuth()
+  const { lockDashboardNow, resetFullSession } = useAuth()
 
   const [activeTab, setActiveTab] = useState('home')
-  const [now, setNow] = useState(() => Date.now())
   const [standProfile, setStandProfile] = useState(DEFAULT_STAND_PROFILE)
   const [isStandLoading, setIsStandLoading] = useState(true)
   const [products, setProducts] = useState([])
   const [isProductsLoading, setIsProductsLoading] = useState(true)
   const [transactions, setTransactions] = useState([])
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
 
   useEffect(() => {
     const unsubStand = subscribeStandProfile(
@@ -86,10 +68,6 @@ export default function DashboardPage() {
     }
   }, [])
 
-  const remainingMs = lastAdminAuthAt
-    ? Math.max(0, ADMIN_GRACE_PERIOD_MS - (now - lastAdminAuthAt))
-    : 0
-
   const soldQtyByProduct = useMemo(
     () => computeSoldQtyByProduct(transactions),
     [transactions],
@@ -102,7 +80,6 @@ export default function DashboardPage() {
 
   const handleSelectTab = (tabId) => {
     setActiveTab(tabId)
-    touchAdminSession(true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -116,18 +93,12 @@ export default function DashboardPage() {
         <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-5 pt-5">
           {/* Stitch Minimalist Top Bar */}
           <header className="flex items-center justify-between gap-2">
-            <div className="shadow-soft inline-flex min-w-0 items-center gap-2 rounded-full bg-surface py-1.5 pr-3 pl-1.5">
+            <div className="shadow-soft inline-flex min-w-0 items-center gap-2 rounded-full bg-surface py-1.5 pr-3.5 pl-1.5">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
                 <Store className="h-4 w-4" />
               </span>
-              <span className="truncate text-[12px] font-semibold text-text-main">
+              <span className="truncate text-[13px] font-semibold text-text-main">
                 {standProfile.standName || 'RuCash Stand'}
-              </span>
-              <span
-                title="Sisa waktu sesi admin"
-                className="shrink-0 rounded-full bg-surface-tint px-2 py-0.5 text-[11px] font-semibold text-primary-dark tabular-nums"
-              >
-                {formatCompactCountdown(remainingMs)}
               </span>
             </div>
 

@@ -17,24 +17,27 @@
 
 ---
 
-## 2. Routing, Autentikasi & Aturan Sesi (5-Minute Grace Period)
-Aplikasi memiliki 3 rute utama dengan mekanisme keamanan berbasis timestamp (`lastAdminAuthAt` di `localStorage`) serta alur onboarding wajib:
+## 2. Routing, Autentikasi & Aturan Sesi (5-Minute Cashier Grace Period)
+Aplikasi memiliki 4 rute utama (`/login`, `/setup`, `/dashboard`, `/kasir`) dengan redirect eksplisit untuk pengguna anonim:
 
-1. **Initial Access / Gate Password (Belum Pernah Login):**
-   - Membuka root `/` atau rute mana pun saat `lastAdminAuthAt` kosong akan menampilkan **Layar Kunci Password** (`VITE_STAND_PASSWORD`).
-   - Setelah password benar: simpan `lastAdminAuthAt = Date.now()`, izinkan sesi kasir (`isCashierUnlocked = true`), lalu cek dokumen `stand_profile/main`:
+1. **Rute `/login` (Initial Access / Gate Password):**
+   - Pengguna anonim yang membuka `/`, `/dashboard`, `/setup`, atau `/kasir` sebelum login otomatis di-redirect ke **`/login`** (`PasswordLockScreen`).
+   - Setelah password (`VITE_STAND_PASSWORD`) benar: simpan `lastAdminAuthAt = Date.now()`, izinkan sesi kasir (`isCashierUnlocked = true`), lalu cek dokumen `stand_profile/main`:
      - Jika `standName` atau `pjName`/`picName` masih kosong → arahkan otomatis ke **`/setup`** (Onboarding Wajib).
      - Jika sudah terisi → arahkan otomatis ke **`/dashboard`**.
 2. **Rute `/setup` (Onboarding Identitas & Modal Stand):**
-   - Dilindungi oleh autentikasi password dan grace period 5 menit.
+   - Dilindungi oleh autentikasi password dan bebas timeout selama berada di dalam halaman ini.
    - Menampilkan form identitas stand & modal awal secara penuh dengan tombol utama **"Simpan & Masuk ke Dashboard →"**.
-3. **Rute `/dashboard` (Protected Admin & Laporan):**
-   - Dapat diakses bebas selama `Date.now() - lastAdminAuthAt <= 5 * 60 * 1000` (5 menit) dan profil stand sudah lengkap (jika belum, otomatis dialihkan ke `/setup`).
-   - Setiap interaksi/perpindahan tab di dalam `/dashboard` memperbarui timestamp `lastAdminAuthAt`.
-   - Jika pengguna kembali mengakses `/dashboard` setelah lebih dari **5 menit**, sistem memunculkan **Modal Verifikasi Password** terlebih dahulu.
-4. **Rute `/kasir` (Operational Mode):**
-   - Dapat diakses setelah password awal berhasil dimasukkan melalui tombol tengah **Kasir** pada Bottom Navigation Bar.
-   - Tidak memiliki batas waktu *timeout* selama berada di rute `/kasir` agar kasir tidak terganggu saat melayani pembeli.
+3. **Rute `/dashboard` (Protected Admin & Laporan — Bebas Timeout):**
+   - Selama berada di dalam `/dashboard`, **tidak ada batas waktu timeout**.
+   - Jika profil stand belum lengkap, otomatis dialihkan ke `/setup`.
+4. **Rute `/kasir` (Operational Mode & Pemicu Timer 5 Menit):**
+   - Hanya dapat diakses setelah login melalui `/login`.
+   - Saat memasuki `/kasir`, sistem mencatat `enteredCashierAt = Date.now()`.
+   - Selama berada di `/kasir`, kasir bebas bertransaksi **tanpa timeout**.
+   - Saat kembali ke `/dashboard` (klik `← Dashboard`):
+     - Jika durasi di `/kasir` **≤ 5 menit** → langsung masuk `/dashboard` dan timer dihentikan.
+     - Jika durasi di `/kasir` **> 5 menit** → sistem memunculkan **Modal Verifikasi Password Ulang** (`AdminReauthModal`) terlebih dahulu sebelum membuka `/dashboard`.
 
 ---
 

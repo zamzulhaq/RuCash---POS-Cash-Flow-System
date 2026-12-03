@@ -1,71 +1,66 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import AdminReauthModal from './AdminReauthModal'
-import PasswordLockScreen from './PasswordLockScreen'
 
-export function InitialAuthGate({ children }) {
-  const { hasInitialAuth } = useAuth()
+export function PublicLoginRoute({ children }) {
+  const { isAuthenticated } = useAuth()
 
-  if (!hasInitialAuth) {
-    return <PasswordLockScreen />
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />
   }
 
   return children
 }
 
 export function DashboardRouteGuard({ children }) {
-  const { isAdminSessionValid, touchAdminSession } = useAuth()
-  const [tick, setTick] = useState(() => Date.now())
+  const {
+    isAuthenticated,
+    enteredCashierAt,
+    needsAdminReauth,
+    clearCashierTimer,
+  } = useAuth()
 
-  const sessionValid = isAdminSessionValid(tick)
+  const requiresReauth = isAuthenticated && needsAdminReauth()
 
-  // Periksa ulang tiap 5 detik agar timeout > 5 menit terdeteksi saat idle
+  // Jika kembali dari /kasir dalam <= 5 menit, hentikan timer agar Dashboard bebas timeout
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setTick(Date.now())
-    }, 5000)
-
-    return () => window.clearInterval(intervalId)
-  }, [])
-
-  // Perbarui timestamp lastAdminAuthAt tiap ada interaksi selama sesi masih aktif
-  useEffect(() => {
-    if (!sessionValid) return undefined
-
-    const handleInteraction = () => {
-      touchAdminSession(false)
+    if (isAuthenticated && enteredCashierAt && !requiresReauth) {
+      clearCashierTimer()
     }
+  }, [isAuthenticated, enteredCashierAt, requiresReauth, clearCashierTimer])
 
-    window.addEventListener('pointerdown', handleInteraction, { passive: true })
-    window.addEventListener('keydown', handleInteraction)
-
-    return () => {
-      window.removeEventListener('pointerdown', handleInteraction)
-      window.removeEventListener('keydown', handleInteraction)
-    }
-  }, [sessionValid, touchAdminSession])
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
 
   return (
     <>
       <div
         className={
-          sessionValid ? '' : 'pointer-events-none select-none blur-[2px]'
+          requiresReauth ? 'pointer-events-none select-none blur-[2px]' : ''
         }
-        aria-hidden={!sessionValid}
+        aria-hidden={requiresReauth}
       >
         {children}
       </div>
-      {!sessionValid && <AdminReauthModal />}
+      {requiresReauth && <AdminReauthModal />}
     </>
   )
 }
 
 export function CashierRouteGuard({ children }) {
-  const { isCashierUnlocked } = useAuth()
+  const { isAuthenticated, isCashierUnlocked, markEnteredCashier } = useAuth()
 
-  if (!isCashierUnlocked) {
-    return <Navigate to="/dashboard" replace />
+  // Mulai hitung timer 5 menit tepat saat masuk ke /kasir
+  useEffect(() => {
+    if (isAuthenticated && isCashierUnlocked) {
+      markEnteredCashier()
+    }
+  }, [isAuthenticated, isCashierUnlocked, markEnteredCashier])
+
+  if (!isAuthenticated || !isCashierUnlocked) {
+    return <Navigate to="/login" replace />
   }
 
   return children

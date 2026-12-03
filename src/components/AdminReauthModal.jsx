@@ -56,8 +56,8 @@ export default function AdminReauthModal() {
               Verifikasi Password Ulang
             </h2>
             <p className="text-[13px] font-medium text-text-muted">
-              Sesi admin telah melewati 5 menit. Masukkan password stand untuk
-              kembali membuka Dashboard.
+              Akses Dashboard terkunci setelah lebih dari 5 menit di Mode Kasir.
+              Masukkan password stand untuk kembali membuka Dashboard.
             </p>
           </div>
 
